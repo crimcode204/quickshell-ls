@@ -1,4 +1,5 @@
 mod completion;
+mod diagnostics;
 mod document_symbol;
 mod goto_definition;
 mod highlight;
@@ -11,6 +12,7 @@ use serde::Deserialize;
 use std::{collections::HashMap, sync::LazyLock};
 
 pub use completion::completion;
+pub use diagnostics::diagnostics;
 pub use document_symbol::document_symbol;
 pub use goto_definition::goto_definition;
 pub use highlight::document_highlight;

@@ -81,7 +81,7 @@ pub fn resolve_component<'a>(
     registry.resolve_by_cpp_name(name)
 }
 
-fn get_instance_path<'a>(
+fn instance_path<'a>(
     instances: &'a [LocalInstance],
     byte_offset: usize,
     path: &mut Vec<&'a LocalInstance>,
@@ -89,10 +89,19 @@ fn get_instance_path<'a>(
     for instance in instances {
         if instance.byte_range.contains(&byte_offset) {
             path.push(instance);
-            get_instance_path(&instance.children, byte_offset, path);
+            instance_path(&instance.children, byte_offset, path);
             return;
         }
     }
+}
+
+pub fn innermost_instance_at<'a>(
+    byte_offset: usize,
+    doc_state: &'a DocState,
+) -> Option<&'a LocalInstance> {
+    let mut path = Vec::new();
+    instance_path(&doc_state.instances, byte_offset, &mut path);
+    path.pop()
 }
 
 pub fn resolve_property_in_scope<'a>(
@@ -102,7 +111,7 @@ pub fn resolve_property_in_scope<'a>(
     registry: &'a ComponentRegistry,
 ) -> Option<ExpressionMember<'a>> {
     let mut path = Vec::new();
-    get_instance_path(&doc_state.instances, byte_offset, &mut path);
+    instance_path(&doc_state.instances, byte_offset, &mut path);
 
     for instance in path.into_iter().rev() {
         if let Some(prop) = instance.properties.iter().find(|p| p.name == prop_name) {
@@ -174,7 +183,7 @@ pub fn resolve_identifier<'a>(
 ) -> Option<ExpressionMember<'a>> {
     if name == "parent" {
         let mut path = Vec::new();
-        get_instance_path(&doc_state.instances, byte_offset, &mut path);
+        instance_path(&doc_state.instances, byte_offset, &mut path);
 
         if path.len() >= 2 {
             let parent_instance = path[path.len() - 2];
@@ -407,7 +416,7 @@ pub fn collect_instance_properties_at<'a>(
     registry: &'a ComponentRegistry,
 ) -> Vec<(&'a QMLProperty, &'a str)> {
     let mut path = Vec::new();
-    get_instance_path(&doc_state.instances, byte_offset, &mut path);
+    instance_path(&doc_state.instances, byte_offset, &mut path);
 
     let Some(&instance) = path.last() else {
         return Vec::new();
@@ -440,7 +449,7 @@ pub fn collect_scope_properties<'a>(
     registry: &'a ComponentRegistry,
 ) -> Vec<(&'a QMLProperty, &'a str)> {
     let mut path = Vec::new();
-    get_instance_path(&doc_state.instances, byte_offset, &mut path);
+    instance_path(&doc_state.instances, byte_offset, &mut path);
 
     let mut properties = Vec::new();
     let mut seen = HashSet::new();

@@ -1,7 +1,7 @@
 use std::{
     collections::HashSet,
     path::PathBuf,
-    sync::{Mutex, OnceLock, RwLock},
+    sync::{Arc, Mutex, OnceLock, RwLock},
 };
 
 use dashmap::DashMap;
@@ -10,25 +10,25 @@ use tower_lsp::{Client, LanguageServer, jsonrpc::Result, lsp_types::*};
 use crate::{doc_state::DocState, handlers, registry::ComponentRegistry};
 
 pub struct QuickshellLanguageServer {
-    _client: Client,
+    client: Client,
     parser: Mutex<tree_sitter::Parser>,
-    documents: DashMap<Url, DocState>,
-    registry: RwLock<ComponentRegistry>,
+    documents: Arc<DashMap<Url, DocState>>,
+    registry: Arc<RwLock<ComponentRegistry>>,
     root_path: OnceLock<PathBuf>,
 }
 
 impl QuickshellLanguageServer {
-    pub fn new(_client: Client) -> Self {
+    pub fn new(client: Client) -> Self {
         let mut parser = tree_sitter::Parser::new();
         let language = tree_sitter_qmljs::LANGUAGE;
         parser
             .set_language(&language.into())
             .expect("Error loading QML parser");
         Self {
-            _client,
+            client,
             parser: Mutex::new(parser),
-            documents: DashMap::new(),
-            registry: RwLock::new(ComponentRegistry::new()),
+            documents: Arc::new(DashMap::new()),
+            registry: Arc::new(RwLock::new(ComponentRegistry::new())),
             root_path: OnceLock::new(),
         }
     }
@@ -57,6 +57,62 @@ impl QuickshellLanguageServer {
                     .for_each(|comp| registry.add_component(comp));
             }
         }
+    }
+
+    /// Publishes diagnostics for a file that has an open buffer
+    async fn publish_diagnostics(&self, uri: Url) {
+        let diagnostics = {
+            let Some(doc_state) = self.documents.get(&uri) else {
+                return;
+            };
+            let Ok(registry) = self.registry.read() else {
+                return;
+            };
+            handlers::diagnostics(&doc_state, &registry)
+        };
+
+        self.client
+            .publish_diagnostics(uri, diagnostics, None)
+            .await;
+    }
+
+    /// Publishes diagnostics for a closed file
+    async fn publish_disk_diagnostics(&self, uri: Url) {
+        let Ok(path) = uri.to_file_path() else {
+            return;
+        };
+
+        let Ok(text) = tokio::fs::read_to_string(&path).await else {
+            self.client.publish_diagnostics(uri, Vec::new(), None).await;
+            return;
+        };
+
+        let file_stem = path
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or_default()
+            .to_string();
+
+        let Ok(doc_state) = self
+            .parser
+            .lock()
+            .map(|mut parser| DocState::new(file_stem, text, &mut parser))
+        else {
+            return;
+        };
+
+        self.refresh_document_components(&uri, &doc_state);
+
+        let diagnostics = {
+            let Ok(registry) = self.registry.read() else {
+                return;
+            };
+            handlers::diagnostics(&doc_state, &registry)
+        };
+
+        self.client
+            .publish_diagnostics(uri, diagnostics, None)
+            .await;
     }
 }
 
@@ -207,6 +263,71 @@ impl LanguageServer for QuickshellLanguageServer {
         for path in paths {
             ComponentRegistry::index_directory(&self.registry, path).await;
         }
+
+        let client = self.client.clone();
+        let documents = Arc::clone(&self.documents);
+        let docs_for_scan = Arc::clone(&self.documents);
+        let registry = Arc::clone(&self.registry);
+
+        tokio::spawn(async move {
+            let project_uris: Vec<Url> = {
+                let mut uris = HashSet::new();
+                if let Ok(reg) = registry.read() {
+                    uris.extend(
+                        reg.components()
+                            .filter_map(|comp| comp.location.as_ref().map(|loc| loc.uri.clone())),
+                    );
+                }
+                uris.extend(docs_for_scan.iter().map(|entry| entry.key().clone()));
+                uris.into_iter().collect()
+            };
+
+            let results = tokio::task::spawn_blocking(move || {
+                let mut parser = tree_sitter::Parser::new();
+                parser
+                    .set_language(&tree_sitter_qmljs::LANGUAGE.into())
+                    .expect("Error loading QML parser");
+
+                let mut all_diags = Vec::with_capacity(project_uris.len());
+
+                for uri in project_uris {
+                    if let Some(open_doc) = docs_for_scan.get(&uri) {
+                        if let Ok(reg) = registry.read() {
+                            all_diags.push((uri, handlers::diagnostics(&open_doc, &reg), false));
+                        }
+                        continue;
+                    }
+
+                    let Ok(path) = uri.to_file_path() else {
+                        continue;
+                    };
+                    let Ok(text) = std::fs::read_to_string(&path) else {
+                        continue;
+                    };
+                    let stem = path
+                        .file_stem()
+                        .and_then(|s| s.to_str())
+                        .unwrap_or_default()
+                        .to_string();
+                    let doc_state = DocState::new(stem, text, &mut parser);
+                    if let Ok(reg) = registry.read() {
+                        all_diags.push((uri, handlers::diagnostics(&doc_state, &reg), true));
+                    }
+                }
+
+                all_diags
+            })
+            .await;
+
+            if let Ok(all_diags) = results {
+                for (uri, diags, from_disk) in all_diags {
+                    if from_disk && documents.contains_key(&uri) {
+                        continue;
+                    }
+                    client.publish_diagnostics(uri, diags, None).await;
+                }
+            }
+        });
     }
 
     async fn shutdown(&self) -> Result<()> {
@@ -232,24 +353,30 @@ impl LanguageServer for QuickshellLanguageServer {
         };
 
         self.refresh_document_components(&uri, &doc_state);
-        self.documents.insert(uri, doc_state);
+        self.documents.insert(uri.clone(), doc_state);
+
+        self.publish_diagnostics(uri).await;
     }
 
     async fn did_change(&self, params: DidChangeTextDocumentParams) {
         let uri = params.text_document.uri;
 
-        if let Some(mut doc_state) = self.documents.get_mut(&uri) {
-            if let Ok(mut parser) = self.parser.lock() {
-                doc_state.update(params.content_changes, &mut parser);
+        {
+            if let Some(mut doc_state) = self.documents.get_mut(&uri) {
+                if let Ok(mut parser) = self.parser.lock() {
+                    doc_state.update(params.content_changes, &mut parser);
+                }
+                self.refresh_document_components(&uri, &doc_state);
             }
-            self.refresh_document_components(&uri, &doc_state);
         }
+
+        self.publish_diagnostics(uri).await;
     }
 
     async fn did_save(&self, params: DidSaveTextDocumentParams) {
         let uri = params.text_document.uri;
 
-        if let Some(doc_state) = self.documents.get_mut(&uri) {
+        if let Some(doc_state) = self.documents.get(&uri) {
             self.refresh_document_components(&uri, &doc_state);
         }
 
@@ -259,6 +386,7 @@ impl LanguageServer for QuickshellLanguageServer {
     async fn did_close(&self, params: DidCloseTextDocumentParams) {
         let uri = params.text_document.uri;
         self.documents.remove(&uri);
+        self.publish_disk_diagnostics(uri).await;
     }
 
     async fn did_create_files(&self, params: CreateFilesParams) {
@@ -297,6 +425,10 @@ impl LanguageServer for QuickshellLanguageServer {
             })
             .collect();
 
+        if renames.is_empty() {
+            return Ok(None);
+        }
+
         if let Ok(registry) = self.registry.read() {
             return Ok(handlers::will_rename_files(
                 &renames,
@@ -309,8 +441,11 @@ impl LanguageServer for QuickshellLanguageServer {
 
     async fn did_rename_files(&self, params: RenameFilesParams) {
         for file in params.files {
-            if let Ok(old_uri) = Url::parse(&file.old_uri)
-                && let Ok(path) = old_uri.to_file_path()
+            let Ok(old_uri) = Url::parse(&file.old_uri) else {
+                continue;
+            };
+
+            if let Ok(path) = old_uri.to_file_path()
                 && let Some(file_stem) = path.file_stem().and_then(|s| s.to_str())
                 && let Ok(mut registry) = self.registry.write()
             {
@@ -326,10 +461,16 @@ impl LanguageServer for QuickshellLanguageServer {
                 }
             }
 
-            if let Ok(new_uri) = Url::parse(&file.new_uri)
-                && let Ok(new_path) = new_uri.to_file_path()
+            self.client
+                .publish_diagnostics(old_uri, Vec::new(), None)
+                .await;
+
+            let Ok(new_uri) = Url::parse(&file.new_uri) else {
+                continue;
+            };
+
+            if let Ok(new_path) = new_uri.to_file_path()
                 && new_path.extension().and_then(|ext| ext.to_str()) == Some("qml")
-                // First char is upper case
                 && new_path
                     .file_stem()
                     .and_then(|s| s.to_str())
@@ -346,19 +487,30 @@ impl LanguageServer for QuickshellLanguageServer {
                         .for_each(|comp| registry.add_component(comp));
                 }
             }
+
+            if self.documents.contains_key(&new_uri) {
+                self.publish_diagnostics(new_uri).await;
+            } else {
+                self.publish_disk_diagnostics(new_uri).await;
+            }
         }
     }
 
     async fn did_delete_files(&self, params: DeleteFilesParams) {
-        params.files.into_iter().for_each(|file| {
-            if let Ok(uri) = Url::parse(&file.uri)
-                && let Ok(path) = uri.to_file_path()
+        for file in params.files {
+            let Ok(uri) = Url::parse(&file.uri) else {
+                continue;
+            };
+
+            if let Ok(path) = uri.to_file_path()
                 && let Some(file_stem) = path.file_stem().and_then(|s| s.to_str())
                 && let Ok(mut registry) = self.registry.write()
             {
                 registry.remove_component(file_stem);
             }
-        });
+
+            self.client.publish_diagnostics(uri, Vec::new(), None).await;
+        }
     }
 
     async fn hover(&self, params: HoverParams) -> Result<Option<Hover>> {

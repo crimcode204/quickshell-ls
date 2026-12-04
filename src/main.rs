@@ -2,9 +2,11 @@ use tower_lsp::{LspService, Server};
 
 use crate::server::QuickshellLanguageServer;
 
+#[rust_analyzer::completions(ignore_flyimport)]
 mod doc_state;
 mod handlers;
 mod qml;
+#[rust_analyzer::completions(ignore_flyimport)]
 mod registry;
 mod server;
 mod ts_kinds;
