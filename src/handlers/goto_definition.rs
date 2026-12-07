@@ -29,6 +29,28 @@ pub fn goto_definition(
                 range: property.range.unwrap_or(comp_loc.range),
             }
         }
+        ExpressionMember::LocalSignal { signal, .. } => Location {
+            uri: uri.clone(),
+            range: signal.range?,
+        },
+        ExpressionMember::GlobalSignal { signal, component } => {
+            let comp_loc = component.location.as_ref()?;
+            Location {
+                uri: comp_loc.uri.clone(),
+                range: signal.range.unwrap_or(comp_loc.range),
+            }
+        }
+        ExpressionMember::LocalMethod { method, .. } => Location {
+            uri: uri.clone(),
+            range: method.range?,
+        },
+        ExpressionMember::GlobalMethod { method, component } => {
+            let comp_loc = component.location.as_ref()?;
+            Location {
+                uri: comp_loc.uri.clone(),
+                range: method.range.unwrap_or(comp_loc.range),
+            }
+        }
         ExpressionMember::Component(component) => component.location.clone()?,
         ExpressionMember::IdReference(instance) => Location {
             uri: uri.clone(),

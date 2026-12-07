@@ -6,7 +6,7 @@ use crate::{
         QT_DOCS,
         resolver::{ExpressionMember, resolve_expression},
     },
-    qml::{QMLComponent, QMLProperty},
+    qml::{QMLComponent, QMLMethod, QMLProperty, QMLSignal},
     registry::ComponentRegistry,
 };
 
@@ -25,6 +25,18 @@ pub fn hover(
             property,
             component,
         } => return Some(property_hover_info(property, component.name())),
+        ExpressionMember::LocalSignal { signal, instance } => {
+            return Some(signal_hover_info(signal, &instance.type_name));
+        }
+        ExpressionMember::GlobalSignal { signal, component } => {
+            return Some(signal_hover_info(signal, component.name()));
+        }
+        ExpressionMember::LocalMethod { method, instance } => {
+            return Some(method_hover_info(method, &instance.type_name));
+        }
+        ExpressionMember::GlobalMethod { method, component } => {
+            return Some(method_hover_info(method, component.name()));
+        }
         ExpressionMember::Component(component) => return Some(component_hover_info(&component)),
         ExpressionMember::IdReference(instance) => {
             let signature = format!("id {}: {}", doc_state.node_text(&node), instance.type_name);
@@ -82,6 +94,20 @@ fn property_hover_info(property: &QMLProperty, parent_comp_name: &str) -> Hover 
     }
 
     builder.build()
+}
+
+fn signal_hover_info(signal: &QMLSignal, owner: &str) -> Hover {
+    HoverBuilder::new()
+        .signature(signal.to_string())
+        .prop_owner(owner)
+        .build()
+}
+
+fn method_hover_info(method: &QMLMethod, owner: &str) -> Hover {
+    HoverBuilder::new()
+        .signature(method.to_string())
+        .prop_owner(owner)
+        .build()
 }
 
 #[derive(Default)]

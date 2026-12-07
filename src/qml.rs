@@ -3,6 +3,8 @@ use std::{fmt, str::FromStr};
 use tower_lsp::lsp_types::{Location, Position, Range};
 use tree_sitter::Node;
 
+pub mod extractors;
+
 pub enum QMLBasicType {
     Int,
     Real,
@@ -32,17 +34,22 @@ pub struct QMLProperty {
     pub range: Option<Range>,
 }
 
-pub struct QMLSignal {
-    name: String,
-    parameters: Vec<QMLParameter>,
-}
-pub struct QMLMethod {
-    name: String,
-    parameters: Vec<QMLParameter>,
-}
 pub struct QMLParameter {
-    name: String,
-    p_type: QMLBasicType,
+    pub name: String,
+    pub p_type: Option<QMLPropertyType>,
+}
+
+pub struct QMLSignal {
+    pub name: String,
+    pub parameters: Vec<QMLParameter>,
+    pub range: Option<Range>,
+}
+
+pub struct QMLMethod {
+    pub name: String,
+    pub return_type: Option<QMLPropertyType>,
+    pub parameters: Vec<QMLParameter>,
+    pub range: Option<Range>,
 }
 
 pub struct QMLComponent {
@@ -126,6 +133,42 @@ impl fmt::Display for QMLPropertyModifier {
             QMLPropertyModifier::Default => "default ",
         };
         write!(f, "{}", property_modifier_str)
+    }
+}
+
+impl fmt::Display for QMLParameter {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match &self.p_type {
+            Some(p_type) => write!(f, "{}: {}", self.name, p_type),
+            None => write!(f, "{}", self.name),
+        }
+    }
+}
+
+impl fmt::Display for QMLSignal {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let params = self
+            .parameters
+            .iter()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>()
+            .join(", ");
+        write!(f, "signal {}({})", self.name, params)
+    }
+}
+
+impl fmt::Display for QMLMethod {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let params = self
+            .parameters
+            .iter()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>()
+            .join(", ");
+        match &self.return_type {
+            Some(ret) => write!(f, "function {}({}): {}", self.name, params, ret),
+            None => write!(f, "function {}({})", self.name, params),
+        }
     }
 }
 

@@ -9,11 +9,13 @@ use crate::{
     handlers::{
         QT_DOCS,
         resolver::{
-            collect_all_ids, collect_instance_properties_at, collect_scope_properties,
-            resolve_member_properties,
+            changed_handler_from_property, collect_all_ids, collect_instance_properties_at,
+            collect_instance_signals_at, collect_scope_methods, collect_scope_properties,
+            collect_scope_signals, handler_name_from_signal, resolve_member_methods,
+            resolve_member_properties, resolve_member_signals,
         },
     },
-    qml::{QMLProperty, QMLPropertyModifier},
+    qml::{QMLMethod, QMLProperty, QMLPropertyModifier, QMLSignal},
     registry::ComponentRegistry,
     ts_kinds,
 };
@@ -40,18 +42,50 @@ pub fn completion(
         CompletionContext::MemberAccess {
             base_node,
             is_lhs_binding,
-        } => resolve_member_properties(base_node, doc_state, registry)
-            .into_iter()
-            .map(|(prop, owner)| format_property_item(&prop, &owner, is_lhs_binding))
-            .collect(),
+        } => {
+            let mut items: Vec<CompletionItem> =
+                resolve_member_properties(base_node, doc_state, registry)
+                    .into_iter()
+                    .map(|(prop, owner)| format_property_item(&prop, &owner, is_lhs_binding))
+                    .collect();
+
+            if !is_lhs_binding {
+                items.extend(
+                    resolve_member_methods(base_node, doc_state, registry)
+                        .into_iter()
+                        .map(|(method, owner)| format_method_item(method, owner)),
+                );
+                items.extend(
+                    resolve_member_signals(base_node, doc_state, registry)
+                        .into_iter()
+                        .map(|(sig, owner)| format_signal_item(sig, owner)),
+                );
+            }
+
+            items
+        }
         CompletionContext::ComponentBody(offset) => {
-            let prop_items = collect_instance_properties_at(offset, doc_state, registry)
-                .into_iter()
+            let instance_props = collect_instance_properties_at(offset, doc_state, registry);
+
+            let prop_items = instance_props
+                .iter()
                 .map(|(prop, comp)| format_property_item(prop, comp, true));
+
+            let signal_handler_items = collect_instance_signals_at(offset, doc_state, registry)
+                .into_iter()
+                .map(|(sig, comp)| format_signal_handler_item(sig, comp));
+
+            let prop_changed_items = instance_props
+                .iter()
+                .map(|(prop, comp)| format_property_changed_item(prop, comp));
 
             let comp_items = collect_component_items(doc_state, registry);
 
-            prop_items.chain(comp_items).collect()
+            prop_items
+                .chain(signal_handler_items)
+                .chain(prop_changed_items)
+                .chain(comp_items)
+                .collect()
         }
         CompletionContext::ValueExpression(offset) => {
             let id_items = collect_all_ids(doc_state)
@@ -73,9 +107,22 @@ pub fn completion(
                 .into_iter()
                 .map(|(prop, comp)| format_property_item(prop, comp, false));
 
+            let method_items = collect_scope_methods(offset, doc_state, registry)
+                .into_iter()
+                .map(|(method, comp)| format_method_item(method, comp));
+
+            let signal_items = collect_scope_signals(offset, doc_state, registry)
+                .into_iter()
+                .map(|(sig, comp)| format_signal_item(sig, comp));
+
             let comp_items = collect_component_items(doc_state, registry);
 
-            id_items.chain(prop_items).chain(comp_items).collect()
+            id_items
+                .chain(prop_items)
+                .chain(method_items)
+                .chain(signal_items)
+                .chain(comp_items)
+                .collect()
         }
         CompletionContext::TopLevel => collect_component_items(doc_state, registry).collect(),
     };
@@ -223,6 +270,46 @@ fn format_property_item(
             None
         },
         documentation,
+        ..Default::default()
+    }
+}
+
+fn format_signal_handler_item(signal: &QMLSignal, comp_name: &str) -> CompletionItem {
+    let handler_name = handler_name_from_signal(&signal.name);
+    CompletionItem {
+        label: handler_name.clone(),
+        kind: Some(CompletionItemKind::EVENT),
+        detail: Some(format!("{} ({})", signal, comp_name)),
+        insert_text: Some(format!("{}: ", handler_name)),
+        ..Default::default()
+    }
+}
+
+fn format_property_changed_item(property: &QMLProperty, comp_name: &str) -> CompletionItem {
+    let handler_name = changed_handler_from_property(&property.name);
+    CompletionItem {
+        label: handler_name.clone(),
+        kind: Some(CompletionItemKind::EVENT),
+        detail: Some(format!("signal {}Changed ({})", property.name, comp_name)),
+        insert_text: Some(format!("{}: ", handler_name)),
+        ..Default::default()
+    }
+}
+
+fn format_signal_item(signal: &QMLSignal, comp_name: &str) -> CompletionItem {
+    CompletionItem {
+        label: signal.name.clone(),
+        kind: Some(CompletionItemKind::EVENT),
+        detail: Some(format!("{} ({})", signal, comp_name)),
+        ..Default::default()
+    }
+}
+
+fn format_method_item(method: &QMLMethod, comp_name: &str) -> CompletionItem {
+    CompletionItem {
+        label: method.name.clone(),
+        kind: Some(CompletionItemKind::METHOD),
+        detail: Some(format!("{} ({})", method, comp_name)),
         ..Default::default()
     }
 }

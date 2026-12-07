@@ -650,6 +650,16 @@ impl LanguageServer for QuickshellLanguageServer {
                     old_name,
                     new_name,
                 } => registry.rename_property(&comp_name, &old_name, &new_name),
+                handlers::RegistrySync::Signal {
+                    comp_name,
+                    old_name,
+                    new_name,
+                } => registry.rename_signal(&comp_name, &old_name, &new_name),
+                handlers::RegistrySync::Method {
+                    comp_name,
+                    old_name,
+                    new_name,
+                } => registry.rename_method(&comp_name, &old_name, &new_name),
                 handlers::RegistrySync::InlineComponent { old_name, new_name } => {
                     registry.rename_inline_component(&old_name, &new_name)
                 }

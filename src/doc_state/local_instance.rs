@@ -1,8 +1,8 @@
-use std::{ops::Range, str::FromStr};
+use std::ops::Range;
 use tree_sitter::Node;
 
 use crate::{
-    qml::{QMLProperty, QMLPropertyModifier},
+    qml::{QMLMethod, QMLProperty, QMLSignal},
     ts_kinds,
 };
 
@@ -12,6 +12,8 @@ pub struct LocalInstance {
     pub(crate) registered_name: Option<String>,
     pub(crate) id: Option<String>,
     pub(crate) properties: Vec<QMLProperty>,
+    pub(crate) signals: Vec<QMLSignal>,
+    pub(crate) methods: Vec<QMLMethod>,
     pub(crate) children: Vec<LocalInstance>,
 }
 
@@ -80,6 +82,8 @@ impl LocalInstance {
 
         let byte_range = node.byte_range();
         let mut properties = Vec::new();
+        let mut signals = Vec::new();
+        let mut methods = Vec::new();
         let mut children = Vec::new();
         let mut id = None;
 
@@ -93,8 +97,18 @@ impl LocalInstance {
             for item in initializer.children(&mut init_cursor) {
                 match item.kind() {
                     ts_kinds::UI_PROPERTY => {
-                        if let Some(prop) = Self::extract_property(item, source) {
+                        if let Some(prop) = crate::qml::extractors::extract_property(item, source) {
                             properties.push(prop);
+                        }
+                    }
+                    ts_kinds::UI_SIGNAL => {
+                        if let Some(sig) = crate::qml::extractors::extract_signal(item, source) {
+                            signals.push(sig);
+                        }
+                    }
+                    ts_kinds::FUNCTION_DECLARATION => {
+                        if let Some(method) = crate::qml::extractors::extract_method(item, source) {
+                            methods.push(method);
                         }
                     }
                     ts_kinds::UI_OBJECT_DEFINITION | ts_kinds::UI_INLINE_COMPONENT => {
@@ -127,36 +141,9 @@ impl LocalInstance {
             registered_name,
             id,
             properties,
+            signals,
+            methods,
             children,
         }
-    }
-
-    fn extract_property(node: Node, source: &[u8]) -> Option<QMLProperty> {
-        let name = node
-            .child_by_field_name("name")?
-            .utf8_text(source)
-            .ok()?
-            .to_string();
-
-        let type_name = node
-            .child_by_field_name("type")
-            .or_else(|| node.child_by_field_name("type_name"))
-            .and_then(|n| n.utf8_text(source).ok())
-            .unwrap_or("var")
-            .to_string();
-
-        let modifier = node
-            .children(&mut node.walk())
-            .find(|inner_child| inner_child.kind() == ts_kinds::UI_PROPERTY_MODIFIER)
-            .and_then(|inner_child| inner_child.utf8_text(source).ok())
-            .and_then(|text| QMLPropertyModifier::from_str(text).ok())
-            .unwrap_or_default();
-
-        Some(QMLProperty {
-            name,
-            p_type: type_name.into(),
-            modifier,
-            range: Some(crate::qml::node_to_lsp_range(node)),
-        })
     }
 }

@@ -1,5 +1,5 @@
 use std::{
-    collections::{HashMap, HashSet},
+    collections::{BTreeMap, HashSet},
     fs,
     path::PathBuf,
 };
@@ -10,7 +10,7 @@ use serde::Serialize;
 #[derive(Serialize)]
 struct QtComponentDocs {
     description: String,
-    properties: HashMap<String, String>,
+    members: BTreeMap<String, String>,
 }
 
 fn find_doc_paths() -> Vec<PathBuf> {
@@ -36,29 +36,19 @@ fn find_doc_paths() -> Vec<PathBuf> {
     paths.into_iter().collect()
 }
 
-fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let mut files_to_visit = find_doc_paths();
-    if files_to_visit.is_empty() {
-        eprintln!("Documentation dir not found. Make sure qt-doc and/or qt6-doc are installed.");
-        return Ok(());
-    }
+fn collect_qml_doc_files(roots: Vec<PathBuf>) -> Vec<PathBuf> {
+    let mut dirs_to_visit = roots;
+    let mut html_files = Vec::new();
 
-    let mut docs: HashMap<String, QtComponentDocs> = HashMap::new();
-    let title_selector = Selector::parse("h1.title").unwrap();
-    let descr_selector = Selector::parse("h1.title ~ p").unwrap();
-    let prop_header_selector = Selector::parse("h3.qml-property").unwrap();
-    let prop_name_selector = Selector::parse("span.name").unwrap();
-
-    while let Some(dir) = files_to_visit.pop() {
+    while let Some(dir) = dirs_to_visit.pop() {
         let Ok(entries) = fs::read_dir(dir) else {
             continue;
         };
 
         for entry in entries.flatten() {
             let path = entry.path();
-
             if path.is_dir() {
-                files_to_visit.push(path);
+                dirs_to_visit.push(path);
                 continue;
             }
 
@@ -66,81 +56,105 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 continue;
             };
 
-            if !filename.starts_with("qml-")
-                || !filename.ends_with(".html")
-                || filename.ends_with("-members.html")
+            if filename.starts_with("qml-")
+                && filename.ends_with(".html")
+                && !filename.ends_with("-members.html")
             {
-                continue;
+                html_files.push(path);
             }
+        }
+    }
 
-            let Ok(html) = fs::read_to_string(&path) else {
-                continue;
-            };
+    html_files.sort();
+    html_files.dedup();
+    html_files
+}
 
-            let document = Html::parse_document(&html);
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let html_file_paths = collect_qml_doc_files(find_doc_paths());
+    if html_file_paths.is_empty() {
+        eprintln!("Documentation dir not found. Make sure qt-doc and/or qt6-doc are installed.");
+        return Ok(());
+    }
 
-            let Some(name) = document
-                .select(&title_selector)
-                .next()
-                .map(|h1| {
-                    h1.text()
-                        .collect::<String>()
-                        .replace(" QML Type", "")
-                        .trim()
-                        .to_string()
-                })
-                .filter(|name| !name.is_empty())
-            else {
-                continue;
-            };
+    let mut docs: BTreeMap<String, QtComponentDocs> = BTreeMap::new();
+    let title_selector = Selector::parse("h1.title").unwrap();
+    let descr_selector = Selector::parse("h1.title ~ p").unwrap();
+    let member_header_selector = Selector::parse(
+        "h3.qml-property, h3.qml-attached-property, h3.qml-method, h3.qml-attached-method",
+    )
+    .unwrap();
+    let member_name_selector = Selector::parse("span.name").unwrap();
 
-            let Some(description) = document
-                .select(&descr_selector)
-                .next()
-                .map(|p| {
-                    p.text()
-                        .collect::<String>()
-                        .replace("More...", "")
-                        .trim()
-                        .to_string()
-                })
-                .filter(|desc| !desc.is_empty())
-            else {
-                continue;
-            };
+    for path in html_file_paths {
+        let Ok(html) = fs::read_to_string(&path) else {
+            continue;
+        };
 
-            let properties: HashMap<String, String> = document
-                .select(&prop_header_selector)
-                .filter_map(|prop_header| {
-                    let prop_name = prop_header
-                        .select(&prop_name_selector)
-                        .next()?
-                        .text()
-                        .collect::<String>()
-                        .trim()
-                        .to_string();
+        let document = Html::parse_document(&html);
 
-                    let prop_desc = std::iter::successors(prop_header.next_sibling(), |node| {
-                        node.next_sibling()
-                    })
-                    .find_map(|node| ElementRef::wrap(node).filter(|e| e.value().name() == "p"))?
+        let Some(name) = document
+            .select(&title_selector)
+            .next()
+            .map(|h1| {
+                h1.text()
+                    .collect::<String>()
+                    .replace(" QML Type", "")
+                    .trim()
+                    .to_string()
+            })
+            .filter(|name| !name.is_empty())
+        else {
+            continue;
+        };
+
+        let Some(description) = document
+            .select(&descr_selector)
+            .next()
+            .map(|p| {
+                p.text()
+                    .collect::<String>()
+                    .replace("More...", "")
+                    .trim()
+                    .to_string()
+            })
+            .filter(|desc| !desc.is_empty())
+        else {
+            continue;
+        };
+
+        let members: BTreeMap<String, String> = document
+            .select(&member_header_selector)
+            .filter_map(|header| {
+                let member_name = header
+                    .select(&member_name_selector)
+                    .next()?
                     .text()
                     .collect::<String>()
                     .trim()
                     .to_string();
 
-                    Some((prop_name, prop_desc)).filter(|(p, d)| !p.is_empty() && !d.is_empty())
-                })
-                .collect();
+                let member_desc =
+                    std::iter::successors(header.next_sibling(), |node| node.next_sibling())
+                        .find_map(|node| {
+                            ElementRef::wrap(node).filter(|e| e.value().name() == "p")
+                        })?
+                        .text()
+                        .collect::<String>()
+                        .trim()
+                        .to_string();
 
-            docs.insert(
-                name,
-                QtComponentDocs {
-                    description,
-                    properties,
-                },
-            );
-        }
+                Some((member_name, member_desc)).filter(|(n, d)| !n.is_empty() && !d.is_empty())
+            })
+            .collect();
+
+        docs.insert(
+            name,
+            QtComponentDocs {
+                description,
+                members,
+            },
+        );
     }
 
     fs::create_dir_all("data")?;

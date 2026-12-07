@@ -1,3 +1,5 @@
+pub const FORMAL_PARAMETERS: &str = "formal_parameters";
+pub const FUNCTION_DECLARATION: &str = "function_declaration";
 pub const IDENTIFIER: &str = "identifier";
 pub const MEMBER_EXPRESSION: &str = "member_expression";
 pub const NESTED_IDENTIFIER: &str = "nested_identifier";
@@ -9,3 +11,5 @@ pub const UI_OBJECT_DEFINITION: &str = "ui_object_definition";
 pub const UI_OBJECT_INITIALIZER: &str = "ui_object_initializer";
 pub const UI_PROPERTY: &str = "ui_property";
 pub const UI_PROPERTY_MODIFIER: &str = "ui_property_modifier";
+pub const UI_SIGNAL: &str = "ui_signal";
+pub const UI_SIGNAL_PARAMETER: &str = "ui_signal_parameter";
