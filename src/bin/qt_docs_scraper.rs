@@ -96,12 +96,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let Some(name) = document
             .select(&title_selector)
             .next()
-            .map(|h1| {
-                h1.text()
-                    .collect::<String>()
-                    .replace(" QML Type", "")
-                    .trim()
-                    .to_string()
+            .and_then(|h1| {
+                let raw = h1.text().collect::<String>();
+                let trimmed = raw.trim();
+                if !trimmed.contains(" QML ") {
+                    return None;
+                }
+                trimmed.split_whitespace().next().map(str::to_string)
             })
             .filter(|name| !name.is_empty())
         else {

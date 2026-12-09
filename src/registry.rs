@@ -4,12 +4,12 @@ use tokio::fs;
 use tower_lsp::lsp_types::{Location, Url};
 use tree_sitter::{Node, Parser};
 
-use crate::{qml::QMLComponent, registry::qmltypes::parse_qmltypes_file, ts_kinds};
+use crate::{qml::QMLType, registry::qmltypes::parse_qmltypes_file, ts_kinds};
 
 mod qmltypes;
 
 pub struct ComponentRegistry {
-    components: HashMap<String, QMLComponent>,
+    components: HashMap<String, QMLType>,
     cpp_to_qml: HashMap<String, String>,
 }
 
@@ -22,21 +22,21 @@ impl ComponentRegistry {
         }
     }
 
-    /// Returns the component with a given name
-    /// This uses the qml name, for getting a component by its cpp name use [`component_by_cpp_name()`]
-    pub fn component(&self, name: &str) -> Option<&QMLComponent> {
+    /// Returns the component with a given QML name
+    /// For looking up a type by its C++ name use [`resolve_by_cpp_name()`]
+    pub fn component(&self, name: &str) -> Option<&QMLType> {
         self.components.get(name)
     }
 
-    /// Returns an iterator visiting all components in arbitrary order
-    pub fn components(&self) -> impl Iterator<Item = &QMLComponent> {
+    /// Returns an iterator visiting all registered types in arbitrary order
+    pub fn components(&self) -> impl Iterator<Item = &QMLType> {
         self.components.values()
     }
 
-    /// Adds a component to the registry
-    /// If it already exists, this only extends the property list of that component
-    pub fn add_component(&mut self, component: QMLComponent) {
-        if let Some(registered) = self.components.get_mut(component.name()) {
+    /// Adds a type to the registry
+    /// If it already exists, merges any new properties, signals and methods into it.
+    pub fn add_component(&mut self, component: QMLType) {
+        if let Some(registered) = self.components.get_mut(&component.name) {
             for prop in component.properties {
                 if !registered.properties.iter().any(|p| p.name == prop.name) {
                     registered.properties.push(prop);
@@ -53,22 +53,30 @@ impl ComponentRegistry {
                 }
             }
         } else {
-            self.cpp_to_qml
-                .insert(component.cpp_name.clone(), component.name().to_string());
-            self.components
-                .insert(component.name().to_string(), component);
+            if let Some(cpp_name) = &component.cpp_name
+                && cpp_name != &component.name
+            {
+                self.cpp_to_qml
+                    .entry(cpp_name.clone())
+                    .or_insert_with(|| component.name.clone());
+            }
+            self.components.insert(component.name.clone(), component);
         }
     }
 
     /// Removes a component along with it's inline components
     pub fn remove_component(&mut self, name: &str) {
-        if let Some(comp) = self.components.remove(name) {
-            self.cpp_to_qml.remove(&comp.cpp_name);
+        if let Some(comp) = self.components.remove(name)
+            && let Some(cpp_name) = &comp.cpp_name
+        {
+            self.cpp_to_qml.remove(cpp_name);
         }
         let inline_prefix = format!("{}.", name);
         self.components.retain(|name, comp| {
             if name.starts_with(&inline_prefix) {
-                self.cpp_to_qml.remove(&comp.cpp_name);
+                if let Some(cpp_name) = &comp.cpp_name {
+                    self.cpp_to_qml.remove(cpp_name);
+                }
                 false
             } else {
                 true
@@ -107,20 +115,23 @@ impl ComponentRegistry {
         let new_composite = format!("{}.{}", file_prefix, new_short_name);
 
         if let Some(mut comp) = self.components.remove(old_composite_name) {
-            self.cpp_to_qml.remove(&comp.cpp_name);
-            comp.cpp_name = new_composite.clone();
-            comp.qml_name = Some(new_composite.clone());
-            self.cpp_to_qml
-                .insert(comp.cpp_name.clone(), new_composite.clone());
+            comp.name = new_composite.clone();
             self.components.insert(new_composite, comp);
         }
     }
 
-    pub fn resolve_by_cpp_name(&self, cpp_name: &str) -> Option<&QMLComponent> {
+    pub fn resolve_by_cpp_name(&self, cpp_name: &str) -> Option<&QMLType> {
         if let Some(translated_qml_name) = self.cpp_to_qml.get(cpp_name) {
             return self.components.get(translated_qml_name);
         }
         self.components.get(cpp_name)
+    }
+
+    pub fn display_type_name<'a>(&'a self, raw_type: &'a str) -> &'a str {
+        self.cpp_to_qml
+            .get(raw_type)
+            .map(String::as_str)
+            .unwrap_or(raw_type)
     }
 
     pub async fn index_directory(registry: &RwLock<Self>, root_path: impl AsRef<Path>) {
@@ -170,7 +181,7 @@ impl ComponentRegistry {
         }
     }
 
-    pub fn parse_qml_file(source: &str, file_path: &Path, root_path: &Path) -> Vec<QMLComponent> {
+    pub fn parse_qml_file(source: &str, file_path: &Path, root_path: &Path) -> Vec<QMLType> {
         let mut parser = Parser::new();
         parser
             .set_language(&tree_sitter_qmljs::LANGUAGE.into())
@@ -185,7 +196,7 @@ impl ComponentRegistry {
         text_bytes: &[u8],
         file_path: &Path,
         root_path: &Path,
-    ) -> Vec<QMLComponent> {
+    ) -> Vec<QMLType> {
         let mut components = Vec::new();
 
         let file_url = Url::from_file_path(file_path).ok();
@@ -231,15 +242,17 @@ impl ComponentRegistry {
                 range: crate::qml::node_to_lsp_range(root_object),
             });
 
-            let component = QMLComponent {
-                cpp_name: file_name.to_string(),
-                qml_name: Some(file_name.to_string()),
+            let component = QMLType {
+                name: file_name.to_string(),
+                cpp_name: None,
+                kind: crate::qml::QMLTypeKind::Object { creatable: true },
                 prototype,
                 module: Some(module_name.clone()),
-                location,
+                extension: None,
                 properties,
                 signals,
                 methods,
+                location,
             };
             components.push(component);
         }
@@ -263,7 +276,7 @@ impl ComponentRegistry {
                     .map(String::from);
 
                 let (properties, signals, methods) = comp_node
-                    .children(&mut node.walk())
+                    .children(&mut comp_node.walk())
                     .find(|node| node.kind() == ts_kinds::UI_OBJECT_INITIALIZER)
                     .map(|init| crate::qml::extractors::extract_members(init, text_bytes))
                     .unwrap_or_default();
@@ -275,15 +288,17 @@ impl ComponentRegistry {
                     range: crate::qml::node_to_lsp_range(node),
                 });
 
-                let component = QMLComponent {
-                    cpp_name: composite_name.clone(),
-                    qml_name: Some(composite_name.to_string()),
+                let component = QMLType {
+                    name: composite_name,
+                    cpp_name: None,
+                    kind: crate::qml::QMLTypeKind::Object { creatable: true },
                     prototype,
                     module: Some(module_name.clone()),
-                    location,
+                    extension: None,
                     properties,
                     signals,
                     methods,
+                    location,
                 };
 
                 components.push(component);
@@ -295,5 +310,11 @@ impl ComponentRegistry {
         }
 
         components
+    }
+}
+
+impl crate::qml::TypeNameResolver for ComponentRegistry {
+    fn resolve_type_name<'a>(&'a self, raw: &'a str) -> &'a str {
+        self.display_type_name(raw)
     }
 }

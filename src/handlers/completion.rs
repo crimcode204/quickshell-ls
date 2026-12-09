@@ -46,7 +46,9 @@ pub fn completion(
             let mut items: Vec<CompletionItem> =
                 resolve_member_properties(base_node, doc_state, registry)
                     .into_iter()
-                    .map(|(prop, owner)| format_property_item(&prop, &owner, is_lhs_binding))
+                    .map(|(prop, owner)| {
+                        format_property_item(&prop, &owner, is_lhs_binding, registry)
+                    })
                     .collect();
 
             if !is_lhs_binding {
@@ -69,7 +71,7 @@ pub fn completion(
 
             let prop_items = instance_props
                 .iter()
-                .map(|(prop, comp)| format_property_item(prop, comp, true));
+                .map(|(prop, comp)| format_property_item(prop, comp, true, registry));
 
             let signal_handler_items = collect_instance_signals_at(offset, doc_state, registry)
                 .into_iter()
@@ -105,7 +107,7 @@ pub fn completion(
 
             let prop_items = collect_scope_properties(offset, doc_state, registry)
                 .into_iter()
-                .map(|(prop, comp)| format_property_item(prop, comp, false));
+                .map(|(prop, comp)| format_property_item(prop, comp, false, registry));
 
             let method_items = collect_scope_methods(offset, doc_state, registry)
                 .into_iter()
@@ -248,10 +250,11 @@ fn format_property_item(
     property: &QMLProperty,
     comp_name: &str,
     append_colon: bool,
+    registry: &ComponentRegistry,
 ) -> CompletionItem {
     let documentation = QT_DOCS
         .get(comp_name)
-        .and_then(|component_docs| component_docs.properties.get(&property.name))
+        .and_then(|component_docs| component_docs.members.get(&property.name))
         .map(|desc| {
             Documentation::MarkupContent(MarkupContent {
                 kind: MarkupKind::Markdown,
@@ -263,7 +266,11 @@ fn format_property_item(
     CompletionItem {
         label: property.name.clone(),
         kind: Some(CompletionItemKind::PROPERTY),
-        detail: Some(format!("{} ({})", property.p_type, comp_name)),
+        detail: Some(format!(
+            "{} ({})",
+            registry.display_type_name(&property.type_name),
+            comp_name
+        )),
         insert_text: if should_append_colon {
             Some(format!("{}: ", property.name))
         } else {
@@ -321,12 +328,14 @@ fn collect_component_items<'a>(
     let local_prefix = format!("{}.", doc_state.name);
 
     registry.components().filter_map(move |comp| {
-        let name = comp.qml_name.as_deref()?;
+        if !comp.is_creatable() {
+            return None;
+        }
 
-        let display_name = if let Some(stripped) = name.strip_prefix(&local_prefix) {
+        let display_name = if let Some(stripped) = comp.name.strip_prefix(&local_prefix) {
             stripped
-        } else if !name.contains('.') && name.chars().next().is_some_and(|c| c.is_uppercase()) {
-            name
+        } else if !comp.name.contains('.') {
+            comp.name.as_str()
         } else {
             return None;
         };

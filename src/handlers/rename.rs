@@ -112,7 +112,7 @@ pub fn rename(
                     new_name: new_name.clone(),
                 }),
             ExpressionMember::GlobalProperty { component, .. } => Some(RegistrySync::Property {
-                comp_name: component.name().to_string(),
+                comp_name: component.name.clone(),
                 old_name: old_name.clone(),
                 new_name: new_name.clone(),
             }),
@@ -125,7 +125,7 @@ pub fn rename(
                     new_name: new_name.clone(),
                 }),
             ExpressionMember::GlobalSignal { component, .. } => Some(RegistrySync::Signal {
-                comp_name: component.name().to_string(),
+                comp_name: component.name.clone(),
                 old_name: old_name.clone(),
                 new_name: new_name.clone(),
             }),
@@ -138,12 +138,12 @@ pub fn rename(
                     new_name: new_name.clone(),
                 }),
             ExpressionMember::GlobalMethod { component, .. } => Some(RegistrySync::Method {
-                comp_name: component.name().to_string(),
+                comp_name: component.name.clone(),
                 old_name: old_name.clone(),
                 new_name: new_name.clone(),
             }),
             ExpressionMember::Component(component) => Some(RegistrySync::InlineComponent {
-                old_name: component.name().to_string(),
+                old_name: component.name.clone(),
                 new_name: new_name.clone(),
             }),
             ExpressionMember::IdReference(_) => None,
@@ -317,7 +317,7 @@ fn is_renameable(node_text: &str, member: &ExpressionMember) -> bool {
         ExpressionMember::GlobalSignal { component, .. }
         | ExpressionMember::GlobalMethod { component, .. } => component.location.is_some(),
         ExpressionMember::Component(component) => {
-            component.location.is_some() && component.name().contains('.')
+            component.location.is_some() && component.name.contains('.')
         }
         ExpressionMember::IdReference(_) => node_text != "parent",
     }

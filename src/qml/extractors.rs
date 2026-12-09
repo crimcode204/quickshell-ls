@@ -30,7 +30,7 @@ pub fn extract_property(node: Node, source: &[u8]) -> Option<QMLProperty> {
 
     Some(QMLProperty {
         name,
-        p_type: type_name.into(),
+        type_name: type_name,
         modifier,
         range: Some(node_to_lsp_range(node)),
     })
@@ -56,14 +56,14 @@ pub fn extract_signal(node: Node, source: &[u8]) -> Option<QMLSignal> {
                 .and_then(|n| n.utf8_text(source).ok())
                 .unwrap_or_default()
                 .to_string();
-            let p_type = current
+            let type_name = current
                 .child_by_field_name("type")
                 .and_then(|n| n.utf8_text(source).ok())
                 .map(|t| t.to_string().into());
             if !p_name.is_empty() {
                 parameters.push(QMLParameter {
                     name: p_name,
-                    p_type,
+                    type_name,
                 });
             }
         }
@@ -99,13 +99,13 @@ pub fn extract_method(node: Node, source: &[u8]) -> Option<QMLMethod> {
                         .utf8_text(source)
                         .ok()?
                         .to_string();
-                    let p_type = param
+                    let type_name = param
                         .child_by_field_name("type")
                         .and_then(|n| n.utf8_text(source).ok())
                         .map(|t| t.trim_start_matches(':').trim().to_string().into());
                     Some(QMLParameter {
                         name: p_name,
-                        p_type,
+                        type_name,
                     })
                 })
                 .collect()

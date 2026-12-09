@@ -23,7 +23,7 @@ pub use workspace_symbol::workspace_symbol;
 #[derive(Deserialize)]
 struct QtComponentDocs {
     description: String,
-    properties: HashMap<String, String>,
+    members: HashMap<String, String>,
 }
 
 static QT_DOCS: LazyLock<HashMap<String, QtComponentDocs>> = LazyLock::new(|| {

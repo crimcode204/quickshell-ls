@@ -1,5 +1,5 @@
 {
-  "Abstract3DAxis (Uncreatable)": {
+  "Abstract3DAxis": {
     "description": "A base type for the axes of a 3D graph. For Abstract3DAxis enums, see QAbstract3DAxis::AxisOrientation and QAbstract3DAxis::AxisType.",
     "members": {
       "autoAdjustRange": "Defines whether the axis will automatically adjust the range so that all data fits in it.",
@@ -33,29 +33,6 @@
     }
   },
   "Abstract3DSeries": {
-    "description": "A base type for all data series.",
-    "members": {
-      "baseColor": "Sets the base color of the series.",
-      "baseGradient": "Sets the base gradient of the series.",
-      "colorStyle": "Sets the color style for the series.",
-      "itemLabel": "The formatted item label. If there is no selected item or the selected item is not visible, returns an empty string.",
-      "itemLabelFormat": "The label format for data items in this series. This format is used for single item labels, for example, when an item is selected. How the format is interpreted depends on series type: Bar3DSeries, Scatter3DSeries, Surface3DSeries.",
-      "itemLabelVisible": "If true, item labels are drawn as floating labels in the graph. Otherwise, item labels are not drawn. To show the item label in an external control, this property is set to false. Defaults to true.",
-      "mesh": "Sets the mesh of the items in the series, or the selection pointer in case of Surface3DSeries. If the mesh is Abstract3DSeries.MeshUserDefined, then the userDefinedMesh property must also be set for items to render properly. The default value depends on the graph type.",
-      "meshRotation": "Sets the mesh rotation that is applied to all items of the series. The rotation should be a normalized quaternion. For those series types that support item specific rotation, the rotations are multiplied together. Bar3DSeries ignores any rotation that is not around the y-axis. Surface3DSeries applies the rotation only to the selection pointer. Defaults to no rotation.",
-      "meshSmooth": "If true, smooth versions of predefined meshes set via the mesh property are used. This property does not affect custom meshes used when the mesh is set to Abstract3DSeries.MeshUserDefined. Defaults to false.",
-      "multiHighlightColor": "Sets the multiple item highlight color of the series.",
-      "multiHighlightGradient": "Sets the multiple item highlight gradient of the series.",
-      "name": "The series name. It can be used in item label format with the tag @seriesName.",
-      "setMeshAxisAndAngle": "A convenience function to construct a mesh rotation quaternion from axis and angle.",
-      "singleHighlightColor": "Sets the single item highlight color of the series.",
-      "singleHighlightGradient": "Sets the single item highlight gradient of the series.",
-      "type": "The type of the series. One of the QAbstract3DSeries::SeriesType values.",
-      "userDefinedMesh": "Sets the filename for a user defined custom mesh for objects that is used when mesh is Abstract3DSeries.MeshUserDefined.",
-      "visible": "Sets the visibility of the series. If false, the series is not rendered."
-    }
-  },
-  "Abstract3DSeries (Uncreatable)": {
     "description": "A base type for all 3D data series.",
     "members": {
       "baseColor": "The base color of the series.",
@@ -110,33 +87,6 @@
     }
   },
   "AbstractAxis": {
-    "description": "A base type used for specialized axis types.",
-    "members": {
-      "alignment": "The alignment of the axis. Can be Qt.AlignLeft, Qt.AlignRight, Qt.AlignBottom, or Qt.AlignTop.",
-      "color": "The color of the axis and tick marks.",
-      "gridLineColor": "The color of the grid line.",
-      "gridVisible": "The visibility of the grid lines.",
-      "labelsAngle": "The angle of the axis labels in degrees.",
-      "labelsColor": "The color of the axis labels.",
-      "labelsFont": "The font of the axis labels.",
-      "labelsTruncated": "Returns true if at least one label on the axis is truncated.",
-      "labelsVisible": "The visibility of axis labels.",
-      "lineVisible": "The visibility of the axis line.",
-      "minorGridLineColor": "The color of the minor grid line.",
-      "minorGridVisible": "The visibility of the minor grid lines. Applies only to axes that support minor grid lines.",
-      "orientation": "The orientation of the axis. Fixed to either Qt.Horizontal or Qt.Vertical when the axis is set to a series.",
-      "reverse": "Defines whether a reverse axis is used. By default, the value is false.",
-      "shadesBorderColor": "The border (pen) color of the axis shades.",
-      "shadesColor": "The fill (brush) color of the axis shades.",
-      "shadesVisible": "The visibility of the axis shades.",
-      "titleFont": "The font of the title of the axis.",
-      "titleText": "The title of the axis. Empty by default. Axis titles support HTML formatting.",
-      "titleVisible": "The visibility of the axis title. By default, the value is true.",
-      "truncateLabels": "The truncation state of labels.",
-      "visible": "The visibility of the axis."
-    }
-  },
-  "AbstractAxis (Uncreatable)": {
     "description": "A base type used for specialized axis types.",
     "members": {
       "alignment": "The alignment of the axis. Can be Qt.AlignLeft, Qt.AlignRight, Qt.AlignBottom, or Qt.AlignTop.",
@@ -262,12 +212,6 @@
     "members": {}
   },
   "AbstractDataProxy": {
-    "description": "Base type for all QtDataVisualization data proxies.",
-    "members": {
-      "type": "The type of the proxy. One of the QAbstractDataProxy::DataType values."
-    }
-  },
-  "AbstractDataProxy (Uncreatable)": {
     "description": "Base type for all 3D graph data proxies.",
     "members": {
       "type": "The type of the proxy. One of the QAbstractDataProxy::DataType values."
@@ -315,7 +259,7 @@
     "description": "Base type for all QtDataVisualization input handlers.",
     "members": {}
   },
-  "AbstractObjectRegistryRef (Uncreatable)": {
+  "AbstractObjectRegistryRef": {
     "description": "Base type for all Qt Qml Design Support object reference types.",
     "members": {
       "key": "This property specifies the key of the registered object that this reference refers to."
@@ -417,7 +361,7 @@
       "z": "This property holds the acceleration on the Z axis."
     }
   },
-  "Accessible (Uncreatable)": {
+  "Accessible": {
     "description": "Enables accessibility of QML items.",
     "members": {
       "announce": "Issues an announcement event with a message with politeness politeness.",
@@ -677,7 +621,7 @@
       "stop": "Stops the sprite animation. If the animation is not running, calling this method has no effect."
     }
   },
-  "Animation (Uncreatable)": {
+  "Animation": {
     "description": "Is the base of all QML animations.",
     "members": {
       "alwaysRunToEnd": "This property holds whether the animation should run to completion when it is stopped.",
@@ -714,7 +658,7 @@
       "position": "Holds the animation position."
     }
   },
-  "Animator (Uncreatable)": {
+  "Animator": {
     "description": "Is the base of all QML animators.",
     "members": {
       "duration": "This property holds the duration of the animation in milliseconds.",
@@ -729,7 +673,7 @@
       "filters": "The list of child filters evaluated with logical OR. A row is accepted if at least one filter in this list accepts it."
     }
   },
-  "Application (Singleton)": {
+  "Application": {
     "description": "Provides access to global application state properties shared by many QML components.",
     "members": {
       "aboutToQuit": "This signal is emitted when the application is about to quit the main event loop. The signal is particularly useful if your application has to do some last-second cleanup. User interaction is not possible in this state. For more information, see Window.closing.",
@@ -959,16 +903,6 @@
   "Bar3DSeries": {
     "description": "Represents a data series in a 3D bar graph.",
     "members": {
-      "dataProxy": "The active data proxy. The series assumes ownership of any proxy set to it and deletes any previously set proxy when a new one is added. The proxy cannot be null or set to another series.",
-      "invalidSelectionPosition": "A constant property providing an invalid position for selection. This position is set to the selectedBar property to clear the selection from this series.",
-      "meshAngle": "A convenience property for defining the series rotation angle in degrees.",
-      "rowColors": "This property can be used to draw the rows of the series in different colors. The Theme3D.colorStyle must be set to ColorStyleUniform to use this property.",
-      "selectedBar": "The bar in the series that is selected."
-    }
-  },
-  "Bar3DSeries (Uncreatable)": {
-    "description": "Represents a data series in a 3D bar graph.",
-    "members": {
       "baseColor": "The base color of the series.",
       "baseColorChanged": "This signal is emitted when baseColor changes to color.",
       "baseGradient": "The base gradient of the series.",
@@ -1044,15 +978,6 @@
     }
   },
   "BarDataProxy": {
-    "description": "The data proxy for a 3D bars graph.",
-    "members": {
-      "columnLabels": "The optional column labels for the array. Indexes in this array match column indexes in rows. If the list is shorter than the longest row, all columns will not get labels.",
-      "rowCount": "The number of rows in the array.",
-      "rowLabels": "The optional row labels for the array. Indexes in this array match the row indexes in the data array. If the list is shorter than the number of rows, all rows will not get labels.",
-      "series": "The series this proxy is attached to."
-    }
-  },
-  "BarDataProxy (Uncreatable)": {
     "description": "The data proxy for a 3D bars graph.",
     "members": {
       "colCount": "The number of columns in the array.",
@@ -1403,7 +1328,7 @@
       "bufferIndex": "Specifies the index of the Draw Buffer that this BlendEquationArguments applies to. If negative, this will apply to all Draw Buffers."
     }
   },
-  "BlendTreeNode (Uncreatable)": {
+  "BlendTreeNode": {
     "description": "Base class for all blend tree nodes.",
     "members": {
       "outputEnabled": "This property determines whether the blend tree node should commit the property changes. The default value is /c false."
@@ -1909,7 +1834,7 @@
       "height": "This property defines the height of the capsule"
     }
   },
-  "CapturableWindow QML Value Type": {
+  "CapturableWindow": {
     "description": "The CapturableWindow type is used getting basic of a window that is available for capturing via WindowCapture.",
     "members": {
       "description": "This property holds the description of the window. In most cases it represents the window title.",
@@ -2027,10 +1952,6 @@
       "customLayoutsOnly": "If this property is true, the input language is only changed between the languages providing custom layout."
     }
   },
-  "Changes to Qt Qml": {
-    "description": "See also Modernizing QML Modules and Port QML modules to CMake.",
-    "members": {}
-  },
   "CharacterController": {
     "description": "Controls the motion of a character.",
     "members": {
@@ -2141,7 +2062,7 @@
       "planeIndex": "Holds the index of the plane."
     }
   },
-  "CloseEvent (Uncreatable)": {
+  "CloseEvent": {
     "description": "Notification that a Window is about to be closed.",
     "members": {
       "accepted": "This property indicates whether the application will allow the user to close the window. It is true by default."
@@ -2153,7 +2074,7 @@
       "enableDebugDraw": "This property enables drawing the shape's debug view."
     }
   },
-  "Color (Singleton)": {
+  "Color": {
     "description": "Holds utility functions for colors.",
     "members": {
       "blend": "Returns a color that is a blend of a and b. The resulting color is constructed from the independent linear interpolations of the RGB color channels of a and b.",
@@ -2450,7 +2371,7 @@
     "description": "Provides access to OPC UA enumerations.",
     "members": {}
   },
-  "ContactDetails (Uncreatable)": {
+  "ContactDetails": {
     "description": "The ContactDetails type holds contact details for a Place.",
     "members": {
       "keys": "Returns an array of contact detail keys currently stored in the map."
@@ -3174,7 +3095,7 @@
       "textureScale": "Holds the current texture scale. It is applied as a multiplier to texture coordinates at render time. Defaults to 1.0."
     }
   },
-  "Direction (Uncreatable)": {
+  "Direction": {
     "description": "For specifying a vector space.",
     "members": {}
   },
@@ -3289,7 +3210,7 @@
       "top": "This property holds the validator's maximum acceptable value. By default, this property contains a value of infinity."
     }
   },
-  "Drag (Uncreatable)": {
+  "Drag": {
     "description": "For specifying drag and drop events for moved Items.",
     "members": {
       "Drag.active": "This property holds whether a drag event sequence is currently active.",
@@ -3311,7 +3232,7 @@
       "startDrag": "Starts sending drag events."
     }
   },
-  "DragEvent (Uncreatable)": {
+  "DragEvent": {
     "description": "Provides information about a drag event.",
     "members": {
       "acceptProposedAction": "Accepts the drag event with the proposedAction.",
@@ -3432,7 +3353,7 @@
       "setLinearVelocity": "Sets the linearVelocity of the body."
     }
   },
-  "Easing (Singleton)": {
+  "Easing": {
     "description": "Provides access to the easing enums and convenience API.",
     "members": {}
   },
@@ -3545,12 +3466,6 @@
     "description": "Enter key for keyboard layouts.",
     "members": {
       "actionId": "This property holds the action id for the enter key."
-    }
-  },
-  "EnterKey (Uncreatable)": {
-    "description": "Provides a property to manipulate the appearance of Enter key on an on-screen keyboard.",
-    "members": {
-      "EnterKey.type": "Holds the type of the Enter key."
     }
   },
   "EnterKeyAction": {
@@ -4098,15 +4013,6 @@
     }
   },
   "Geometry": {
-    "description": "Encapsulates geometry.",
-    "members": {
-      "attributes": "Holds the list of attributes the geometry comprises of.",
-      "boundingVolumePositionAttribute": "Holds the attribute used to compute the bounding volume. The bounding volume is used internally for picking and view frustum culling.",
-      "maxExtent": "Holds the vertex with the highest x, y, z position values.",
-      "minExtent": "Holds the vertex with the lowest x, y, z position values."
-    }
-  },
-  "Geometry (Uncreatable)": {
     "description": "Base type for custom geometry.",
     "members": {}
   },
@@ -4143,7 +4049,7 @@
       "verticesPerPatch": "Holds vertices per patch."
     }
   },
-  "GestureEvent (Uncreatable)": {
+  "GestureEvent": {
     "description": "The parameter given with the gestureStarted signal.",
     "members": {
       "dragThreshold": "This property holds the system setting for the distance a finger must move before it is interpreted as a drag. It comes from QStyleHints::startDragDistance().",
@@ -4151,7 +4057,7 @@
       "touchPoints": "This property holds the set of current touch points."
     }
   },
-  "Glossary Of QML Terms": {
+  "Glossary": {
     "description": "First Steps with QML\n  ◦  \nVisual types",
     "members": {}
   },
@@ -4217,7 +4123,7 @@
     "description": "For OpenGL identifies the API required for the attached technique.",
     "members": {}
   },
-  "GraphicsInfo (Uncreatable)": {
+  "GraphicsInfo": {
     "description": "Provides information about the scenegraph backend and the graphics API used by Qt Quick.",
     "members": {
       "api": "This property describes the graphics API that is currently in use.",
@@ -4909,7 +4815,7 @@
       "chords": "The list of AbstractActionInput that must be triggered to trigger this aggregate input."
     }
   },
-  "InputContext (Singleton)": {
+  "InputContext": {
     "description": "Provides access to an input context.",
     "members": {
       "anchorPosition": "This property is changed when the anchor position changes.",
@@ -4935,7 +4841,7 @@
       "uppercase": "This property is true when either shiftActive or capsLockActive is true."
     }
   },
-  "InputEngine (Uncreatable)": {
+  "InputEngine": {
     "description": "Maps the user input to the input methods.",
     "members": {
       "activeKey": "Currently pressed key.",
@@ -4995,25 +4901,6 @@
       "traceBegin": "This method is called when a trace interaction starts with the specified patternRecognitionMode. The trace is uniquely identified by the traceId. The traceCaptureDeviceInfo provides information about the source device and the traceScreenInfo provides information about the screen context.",
       "traceEnd": "This method is called when the trace interaction ends. The input method should destroy the trace object at some point after this function is called. Returns true on success.",
       "update": "This method is called by the input engine when the input method needs to be updated. The input method must close the current pre-edit text and restore the internal state to the default."
-    }
-  },
-  "InputMethod (Singleton)": {
-    "description": "Provides access to QInputMethod for QML applications.",
-    "members": {
-      "anchorRectangle": "Input item's anchor rectangle in window coordinates.",
-      "animating": "True when the virtual keyboard is being opened or closed.",
-      "commit": "Commits the word that the user is currently composing to the editor. The function is mostly needed by the input methods with text prediction features and by the methods where the script used for typing characters is different from the script that actually gets appended to the editor. Any kind of action that interrupts the text composing needs to flush the composing state by calling the commit() function, for example when the cursor is moved elsewhere.",
-      "cursorRectangle": "Input item's cursor rectangle in window coordinates.",
-      "hide": "Requests the virtual keyboard to close.",
-      "inputDirection": "Current input direction.",
-      "inputItemClipRectangle": "Input item's clipped rectangle in window coordinates.",
-      "invokeAction": "Called by the input item when the word currently being composed is tapped by the user, as indicated by the action a and the given cursorPosition. Input methods often use this information to offer more word suggestions to the user.",
-      "keyboardRectangle": "Virtual keyboard's geometry in window coordinates.",
-      "locale": "Current input locale.",
-      "reset": "Resets the input method state. For example, a text editor normally calls this method before inserting a text to make widget ready to accept a text.",
-      "show": "Requests the virtual keyboard to open. If the platform doesn't provide a virtual keyboard the visibility remains false.",
-      "update": "Called by the input item to inform the platform input methods when there have been state changes in the editor's input method query attributes. When calling the function queries parameter has to be used to tell what has changed. An input method can use this to make queries for attributes it is interested in with QInputMethodQueryEvent.",
-      "visible": "Virtual keyboard's visibility on the screen"
     }
   },
   "InputModeKey": {
@@ -5086,7 +4973,7 @@
       "instancingTable": "This property specifies the instance table used by the repeater."
     }
   },
-  "Instancing (Uncreatable)": {
+  "Instancing": {
     "description": "Base type for instance tables.",
     "members": {
       "depthSortingEnabled": "Holds the depth sorting enabled value for the instance table. When enabled, instances are sorted and rendered from the furthest instance from the camera to the nearest i.e. back-to-front. If disabled, which is the default, instances are rendered in the order they are specified in the instance table.",
@@ -5398,19 +5285,6 @@
     "members": {}
   },
   "KeyEvent": {
-    "description": "QML frontend for QKeyEvent C++ class.",
-    "members": {
-      "accepted": "Setting accepted to true prevents the key event from being propagated to the item's parent.",
-      "count": "Holds the number of keys involved in this event. If text is not empty, this is simply the length of the string.",
-      "isAutoRepeat": "Holds whether this event comes from an auto-repeating key.",
-      "key": "This property holds the code of the key that was pressed or released.",
-      "matches": "Returns true if the key event matches the given standard key; otherwise returns false.",
-      "modifiers": "This property holds the keyboard modifier flags that existed immediately before the event occurred.",
-      "nativeScanCode": "This property contains the native scan code of the key that was pressed. It is passed through from QKeyEvent unchanged.",
-      "text": "This property holds the Unicode text that the key generated. The text returned can be an empty string in cases where modifier keys, such as Shift, Control, Alt, and Meta, are being pressed or released. In such cases key will contain a valid value."
-    }
-  },
-  "KeyEvent (Uncreatable)": {
     "description": "Provides information about a key event.",
     "members": {
       "accepted": "Setting accepted to true prevents the key event from being propagated to the item's parent.",
@@ -5430,7 +5304,7 @@
       "source": "* * * The source image."
     }
   },
-  "KeyNavigation (Uncreatable)": {
+  "KeyNavigation": {
     "description": "Supports key navigation by arrow keys.",
     "members": {
       "KeyNavigation.backtab": "This property holds the item to assign focus to when the Shift+Tab key combination (Backtab) is pressed.",
@@ -5640,7 +5514,7 @@
       "target": "The item that is targeted by the keyframe group."
     }
   },
-  "Keys (Uncreatable)": {
+  "Keys": {
     "description": "Provides key handling to Items.",
     "members": {
       "asteriskPressed": "This signal is emitted when the Asterisk '*' has been pressed. The event parameter provides information about the event.",
@@ -5751,7 +5625,7 @@
       "target": "This property holds the Item that the proxy should represent in a Layout hierarchy."
     }
   },
-  "LayoutMirroring (Uncreatable)": {
+  "LayoutMirroring": {
     "description": "Property used to mirror layout behavior.",
     "members": {
       "childrenInherit": "This property holds whether the LayoutMirroring.enabled value for this item is inherited by its children.",
@@ -6742,18 +6616,6 @@
     }
   },
   "MouseEvent": {
-    "description": "Provides parameters that describe a mouse event.",
-    "members": {
-      "accepted": "Specifies if the mouse event has been accepted",
-      "button": "Specifies the button triggering the mouse event",
-      "buttons": "Specifies the button triggering the mouse event",
-      "modifiers": "Specifies if any modifiers were applied to the mouse event",
-      "wasHeld": "Specifies if a mouse button was held down during the mouse event",
-      "x": "Specifies The X coordinate of the mouse event",
-      "y": "Specifies The Y coordinate of the mouse event"
-    }
-  },
-  "MouseEvent (Uncreatable)": {
     "description": "Provides information about a mouse event.",
     "members": {
       "accepted": "Setting accepted to true prevents the mouse event from being propagated to items below this item.",
@@ -6959,12 +6821,6 @@
     "members": {}
   },
   "Object3D": {
-    "description": "A base type for all the objects in a 3D scene.",
-    "members": {
-      "position": "The 3D position of the object."
-    }
-  },
-  "Object3D (Uncreatable)": {
     "description": "Abstract base type of all 3D nodes and resources.",
     "members": {
       "data": "The data property allows you to freely mix Object3D children and resources in an object. If you assign a Object3D to the data list it becomes a child and if you assign any other object type, it is added as a resource.",
@@ -7013,196 +6869,6 @@
     "description": "This type is used to access an object registered with ObjectRegistry type.",
     "members": {
       "object": "This property specifies the object referenced by this instance."
-    }
-  },
-  "Obsolete Members for AbstractGraph3D": {
-    "description": "The following members of QML type AbstractGraph3D are deprecated. They are provided to keep old source code working. We strongly advise against using them in new code.",
-    "members": {
-      "renderingMode": "This property is deprecated. We strongly advise against using it in new code."
-    }
-  },
-  "Obsolete Members for Application": {
-    "description": "The following members of QML type Application are deprecated. They are provided to keep old source code working. We strongly advise against using them in new code.",
-    "members": {
-      "active": "This property is deprecated since QtQuick 5.2. We strongly advise against using it in new code."
-    }
-  },
-  "Obsolete Members for BakedLightmap": {
-    "description": "The following members of QML type BakedLightmap are deprecated. They are provided to keep old source code working. We strongly advise against using them in new code.",
-    "members": {
-      "loadPrefix": "This property is deprecated since QtQuick3D 6.10. We strongly advise against using it in new code."
-    }
-  },
-  "Obsolete Members for Camera": {
-    "description": "The following members of QML type Camera are deprecated. They are provided to keep old source code working. We strongly advise against using them in new code.",
-    "members": {
-      "viewMatrix": "This property is deprecated. We strongly advise against using it in new code."
-    }
-  },
-  "Obsolete Members for Canvas": {
-    "description": "The following members of QML type Canvas are deprecated. They are provided to keep old source code working. We strongly advise against using them in new code.",
-    "members": {
-      "canvasWindow": "This property is deprecated. We strongly advise against using it in new code.",
-      "tileSize": "This property is deprecated. We strongly advise against using it in new code."
-    }
-  },
-  "Obsolete Members for Constants": {
-    "description": "The following members of QML type Constants are deprecated. They are provided to keep old source code working. We strongly advise against using them in new code.",
-    "members": {
-      "NodeAttribute": "This property is deprecated since QtOpcUa 6.9. We strongly advise against using it in new code."
-    }
-  },
-  "Obsolete Members for DragHandler": {
-    "description": "The following members of QML type DragHandler are deprecated. They are provided to keep old source code working. We strongly advise against using them in new code.",
-    "members": {
-      "translation": "This property is deprecated since QtQuick 6.2. We strongly advise against using it in new code."
-    }
-  },
-  "Obsolete Members for FileDialog": {
-    "description": "The following members of QML type FileDialog are deprecated. They are provided to keep old source code working. We strongly advise against using them in new code.",
-    "members": {
-      "currentFile": "This property is deprecated since QtQuick.Dialogs 6.3. We strongly advise against using it in new code.",
-      "currentFiles": "This property is deprecated since QtQuick.Dialogs 6.3. We strongly advise against using it in new code."
-    }
-  },
-  "Obsolete Members for FontDialog": {
-    "description": "The following members of QML type FontDialog are deprecated. They are provided to keep old source code working. We strongly advise against using them in new code.",
-    "members": {
-      "currentFont": "This property is deprecated since QtQuick.Dialogs 6.3. We strongly advise against using it in new code."
-    }
-  },
-  "Obsolete Members for ForwardRenderer": {
-    "description": "The following members of QML type ForwardRenderer are deprecated. They are provided to keep old source code working. We strongly advise against using them in new code.",
-    "members": {
-      "window": "This property is deprecated. We strongly advise against using it in new code."
-    }
-  },
-  "Obsolete Members for Gravity": {
-    "description": "The following members of QML type Gravity are deprecated. They are provided to keep old source code working. We strongly advise against using them in new code.",
-    "members": {
-      "acceleration": "This property is deprecated. We strongly advise against using it in new code."
-    }
-  },
-  "Obsolete Members for HeightFieldGeometry": {
-    "description": "The following members of QML type HeightFieldGeometry are deprecated. They are provided to keep old source code working. We strongly advise against using them in new code.",
-    "members": {
-      "heightMap": "This property is deprecated. We strongly advise against using it in new code."
-    }
-  },
-  "Obsolete Members for InputContext": {
-    "description": "The following members of QML type InputContext are deprecated. They are provided to keep old source code working. We strongly advise against using them in new code.",
-    "members": {
-      "capsLock": "This property is deprecated. We strongly advise against using it in new code.",
-      "inputItem": "This property is deprecated. We strongly advise against using it in new code.",
-      "shift": "This property is deprecated. We strongly advise against using it in new code."
-    }
-  },
-  "Obsolete Members for Light": {
-    "description": "The following members of QML type Light are deprecated. They are provided to keep old source code working. We strongly advise against using them in new code.",
-    "members": {
-      "shadowFilter": "This property is deprecated since QtQuick3D 6.8. We strongly advise against using it in new code."
-    }
-  },
-  "Obsolete Members for Locale": {
-    "description": "The following members of QML type Locale are deprecated. They are provided to keep old source code working. We strongly advise against using them in new code.",
-    "members": {
-      "nativeCountryName": "This property is deprecated since QtQml 6.4. We strongly advise against using it in new code."
-    }
-  },
-  "Obsolete Members for Model": {
-    "description": "The following members of QML type Model are deprecated. They are provided to keep old source code working. We strongly advise against using them in new code.",
-    "members": {
-      "lightmapBaseResolution": "This property is deprecated since QtQuick3D 6.10. We strongly advise against using it in new code."
-    }
-  },
-  "Obsolete Members for MouseEvent": {
-    "description": "The following members of QML type MouseEvent are deprecated. They are provided to keep old source code working. We strongly advise against using them in new code.",
-    "members": {
-      "source": "This property is deprecated since QtQuick 6.2. We strongly advise against using it in new code."
-    }
-  },
-  "Obsolete Members for PinchHandler": {
-    "description": "The following members of QML type PinchHandler are deprecated. They are provided to keep old source code working. We strongly advise against using them in new code.",
-    "members": {
-      "maximumRotation": "This property is deprecated since QtQuick 6.5. We strongly advise against using it in new code.",
-      "maximumScale": "This property is deprecated since QtQuick 6.5. We strongly advise against using it in new code.",
-      "minimumRotation": "This property is deprecated since QtQuick 6.5. We strongly advise against using it in new code.",
-      "minimumScale": "This property is deprecated since QtQuick 6.5. We strongly advise against using it in new code.",
-      "rotation": "This property is deprecated since QtQuick 6.5. We strongly advise against using it in new code.",
-      "scale": "This property is deprecated since QtQuick 6.5. We strongly advise against using it in new code.",
-      "translation": "This property is deprecated since QtQuick 6.5. We strongly advise against using it in new code."
-    }
-  },
-  "Obsolete Members for Qt": {
-    "description": "The following members of QML type Qt are deprecated. They are provided to keep old source code working. We strongly advise against using them in new code.",
-    "members": {
-      "atob": "This method is deprecated since QtQml 6.11. We strongly advise against using it in new code.",
-      "btoa": "This method is deprecated since QtQml 6.11. We strongly advise against using it in new code.",
-      "include": "This method is deprecated. We strongly advise against using it in new code."
-    }
-  },
-  "Obsolete Members for RenderCapture": {
-    "description": "The following members of QML type RenderCapture are deprecated. They are provided to keep old source code working. We strongly advise against using them in new code.",
-    "members": {
-      "requestCapture": "This method is deprecated. We strongly advise against using it in new code."
-    }
-  },
-  "Obsolete Members for Screen": {
-    "description": "The following members of QML type Screen are deprecated. They are provided to keep old source code working. We strongly advise against using them in new code.",
-    "members": {
-      "Screen.logicalPixelDensity": "This property is deprecated. We strongly advise against using it in new code."
-    }
-  },
-  "Obsolete Members for SortFilterProxyModel": {
-    "description": "The following members of QML type SortFilterProxyModel are deprecated. They are provided to keep old source code working. We strongly advise against using them in new code.",
-    "members": {
-      "model": "This property is deprecated since QtQml.Models 6.12. We strongly advise against using it in new code."
-    }
-  },
-  "Obsolete Members for TableView": {
-    "description": "The following members of QML type TableView are deprecated. They are provided to keep old source code working. We strongly advise against using them in new code.",
-    "members": {
-      "cellAtPos": "This method is deprecated. We strongly advise against using it in new code.",
-      "itemAtCell": "This method is deprecated. We strongly advise against using it in new code.",
-      "modelIndex": "This method is deprecated. We strongly advise against using it in new code.",
-      "positionViewAtCell": "This method is deprecated. We strongly advise against using it in new code."
-    }
-  },
-  "Obsolete Members for TestCase": {
-    "description": "The following members of QML type TestCase are deprecated. They are provided to keep old source code working. We strongly advise against using them in new code.",
-    "members": {
-      "optional": "This property is deprecated since QtTest 6.12. We strongly advise against using it in new code.",
-      "waitForItemPolished": "This method is deprecated since QtTest 6.5. We strongly advise against using it in new code."
-    }
-  },
-  "Obsolete Members for Text": {
-    "description": "The following members of QML type Text are deprecated. They are provided to keep old source code working. We strongly advise against using them in new code.",
-    "members": {
-      "doLayout": "This method is deprecated. We strongly advise against using it in new code."
-    }
-  },
-  "Obsolete Members for TouchPoint": {
-    "description": "The following members of QML type TouchPoint are deprecated. They are provided to keep old source code working. We strongly advise against using them in new code.",
-    "members": {
-      "area": "This property is deprecated. We strongly advise against using it in new code."
-    }
-  },
-  "Obsolete Members for XrInputAction": {
-    "description": "The following members of QML type XrInputAction are deprecated. They are provided to keep old source code working. We strongly advise against using them in new code.",
-    "members": {
-      "hand": "This property is deprecated since QtQuick3D.Xr 6.10. We strongly advise against using it in new code."
-    }
-  },
-  "Obsolete Members for sslConfiguration": {
-    "description": "The following members of QML type sslConfiguration are deprecated. They are provided to keep old source code working. We strongly advise against using them in new code.",
-    "members": {
-      "sslOptions": "This property is deprecated since QtNetwork 6.11. We strongly advise against using it in new code."
-    }
-  },
-  "Obsolete Members for sslDtlsConfiguration": {
-    "description": "The following members of QML type sslDtlsConfiguration are deprecated. They are provided to keep old source code working. We strongly advise against using them in new code.",
-    "members": {
-      "sslOptions": "This property is deprecated since QtNetwork 6.11. We strongly advise against using it in new code."
     }
   },
   "OpacityAnimator": {
@@ -7437,7 +7103,7 @@
       "velocity": "This property can be used to set a starting velocity for emitted particles. If velocity is not set, particles start motionless and velocity comes from affectors if they are used."
     }
   },
-  "ParticleExtruder (Uncreatable)": {
+  "ParticleExtruder": {
     "description": "For specifying an area for affectors and emitters.",
     "members": {}
   },
@@ -7458,7 +7124,7 @@
       "fill": "This property defines if the shape should be filled or just use the shape outlines."
     }
   },
-  "ParticlePainter (Uncreatable)": {
+  "ParticlePainter": {
     "description": "For specifying how to paint particles.",
     "members": {
       "groups": "Which logical particle groups will be painted.",
@@ -8299,7 +7965,7 @@
     "description": "QML equivalent for QPointerEvent.",
     "members": {}
   },
-  "PointerHandler (Uncreatable)": {
+  "PointerHandler": {
     "description": "Abstract handler for pointer events.",
     "members": {
       "active": "This holds true whenever this Input Handler has taken sole responsibility for handing one or more eventPoints, by successfully taking an exclusive grab of those points. This means that it is keeping its properties up-to-date according to the movements of those eventPoints and actively manipulating its target (if any).",
@@ -8668,40 +8334,8 @@
       "triggered": "This signal is emitted when the transition has been triggered."
     }
   },
-  "QML Advanced Tutorial": {
-    "description": "States and Transitions\n  ◦  \nCreating the Game Canvas and Blocks",
-    "members": {}
-  },
-  "QML Coding Conventions": {
-    "description": "Best Practices for QML and Qt Quick\n  ◦  \nScalability",
-    "members": {}
-  },
-  "QML Dynamic View Ordering Tutorial": {
-    "description": "Tutorials\n  ◦  \nA Simple ListView and Delegate",
-    "members": {}
-  },
-  "QML Maps": {
-    "description": "Places Backend\n  ◦  \nMaps QML API",
-    "members": {}
-  },
-  "QML Maps Plugin": {
-    "description": "Maps\n  ◦  \nGeoServices",
-    "members": {}
-  },
-  "QML Tutorial": {
-    "description": "Sorting Items\n  ◦  \nValue Types",
-    "members": {}
-  },
-  "QML Tutorial 1 - Value Types": {
-    "description": "QML Tutorial\n  ◦  \nQML Components",
-    "members": {}
-  },
-  "QML Tutorial 2 - QML Components": {
+  "QML": {
     "description": "Value Types\n  ◦  \nStates and Transitions",
-    "members": {}
-  },
-  "QML Tutorial 3 - States and Transitions": {
-    "description": "QML Components\n  ◦  \nQML Advanced Tutorial",
     "members": {}
   },
   "QSignalTransition": {
@@ -8774,10 +8408,6 @@
       "vector3d": "Returns a vector3d with the specified x, y, and z values.",
       "vector4d": "Returns a vector4d with the specified x, y, z, and w values."
     }
-  },
-  "Qt Quick for Android Studio Projects": {
-    "description": "Android Fragments with Qt Quick for Android\n  ◦  \nUsing QtAbstractItemModel in Android Studio Projects",
-    "members": {}
   },
   "QtObject": {
     "description": "A basic QML type.",
@@ -9199,7 +8829,7 @@
       "saveImage": "Saves the render capture result as an image to fileName. Returns true if the image was successfully saved; otherwise returns false."
     }
   },
-  "RenderExtension (Uncreatable)": {
+  "RenderExtension": {
     "description": "An uncreatable abstract base type for render extensions.",
     "members": {}
   },
@@ -9513,7 +9143,7 @@
       "whitePoint": "Sets the white point of the tonemap. This value is only used if useExposure is false. The range is [0.01...128]. The default value is 1."
     }
   },
-  "SafeArea (Uncreatable)": {
+  "SafeArea": {
     "description": "Provides access to the safe area properties of the item or window.",
     "members": {}
   },
@@ -9703,15 +9333,6 @@
   "Scatter3DSeries": {
     "description": "Represents a data series in a 3D scatter graph.",
     "members": {
-      "dataProxy": "Sets the active data proxy. The series assumes ownership of any proxy set to it and deletes any previously set proxy when a new one is added. The proxy cannot be null or set to another series.",
-      "invalidSelectionIndex": "A constant property providing an invalid index for selection. This index is set to the selectedItem property to clear the selection from this series.",
-      "itemSize": "Sets the item size for the series. The size must be between 0.0 and 1.0. Setting the size to 0.0 causes the item size to be automatically scaled based on the total number of items in all the series for the graph. The preset default is 0.0.",
-      "selectedItem": "The item that is selected at the index in the data array of the series. Only one item can be selected at a time. To clear selection from this series, invalidSelectionIndex is set as the index. If this series is added to a graph, the graph can adjust the selection according to user interaction or if it becomes invalid. Selecting an item on another added series will also clear the selection. Removing items from or inserting items to the series before the selected item will adjust the selection so that the same item will stay selected."
-    }
-  },
-  "Scatter3DSeries (Uncreatable)": {
-    "description": "Represents a data series in a 3D scatter graph.",
-    "members": {
       "baseColor": "The base color of the series.",
       "baseColorChanged": "This signal is emitted when baseColor changes to color.",
       "baseGradient": "The base gradient of the series.",
@@ -9769,13 +9390,6 @@
     "description": "The data proxy for 3D scatter graphs.",
     "members": {
       "itemCount": "The number of items in the array.",
-      "series": "The series this proxy is attached to."
-    }
-  },
-  "ScatterDataProxy (Uncreatable)": {
-    "description": "The data proxy for 3D scatter graphs.",
-    "members": {
-      "itemCount": "The number of items in the array.",
       "itemCountChanged": "This signal is emitted when itemCount changes to count.",
       "series": "The series this proxy is attached to.",
       "seriesChanged": "This signal is emitted when series changes to series.",
@@ -9799,22 +9413,6 @@
     }
   },
   "Scene3D": {
-    "description": "Scene3D type provides description of the 3D scene being visualized.",
-    "members": {
-      "activeCamera": "The currently active camera in the 3D scene. When a Camera3D is set in the property, it is automatically added as child of the scene.",
-      "activeLight": "The currently active light in the 3D scene. When a Light3D is set in the property, it is automatically added as child of the scene.",
-      "devicePixelRatio": "The current device pixel ratio that is used when mapping input coordinates to pixel coordinates.",
-      "graphPositionQuery": "The coordinates for the user input that should be processed by the scene as a graph position query. If this property is set to value other than invalidSelectionPoint, the graph tries to match a graph position to the given point within the primary viewport. After the rendering pass, this property is returned to its default state of invalidSelectionPoint. The queried graph position can be read from the AbstractGraph3D::queriedGraphPosition property after the next render pass.",
-      "invalidSelectionPoint": "A constant property providing an invalid point for selection.",
-      "primarySubViewport": "The current subviewport rectangle inside the viewport where the primary view of the data visualization is targeted.",
-      "secondarySubViewport": "* * * The secondary viewport rectangle inside the viewport. The secondary viewport * is used for drawing the 2D slice view in some visualizations. If it has not * been explicitly set, it will be null. If slicingActive is true, it will * be equal to the viewport. *",
-      "secondarySubviewOnTop": "Defines whether the 2D slicing view or the 3D view is drawn on top.",
-      "selectionQueryPosition": "The coordinates for the user input that should be processed by the scene as a selection. If this property is set to a value other than invalidSelectionPoint, the graph tries to select a data item at the given point within the primary viewport. After the rendering pass, the property is returned to its default state of invalidSelectionPoint.",
-      "slicingActive": "Defines whether the 2D slicing view is currently active. If true, AbstractGraph3D::selectionMode must have either the AbstractGraph3D.SelectionRow or AbstractGraph3D.SelectionColumn set to a valid selection.",
-      "viewport": "The current viewport rectangle where all 3D rendering is targeted."
-    }
-  },
-  "Scene3D (Uncreatable)": {
     "description": "Scene3D type provides description of the 3D scene being visualized.",
     "members": {
       "devicePixelRatio": "The current device pixel ratio that is used when mapping input coordinates to pixel coordinates.",
@@ -10054,7 +9652,7 @@
       "soundEffect": "Sets the sound effect to be played on touch event."
     }
   },
-  "SelectionListModel (Uncreatable)": {
+  "SelectionListModel": {
     "description": "Provides a data model for the selection lists.",
     "members": {
       "activeItemChanged": "This signal is emitted when the active item in the list changes. The UI should react to this signal by highlighting the item at index in the list.",
@@ -10296,13 +9894,13 @@
       "yFactor": "The factor by which to shear the item's coordinate system along the y-axis. The factor by which to shear the item's coordinate system along the x-axis. Each point P is displaced by xFactor(P.y - origin.y)"
     }
   },
-  "Shell (Uncreatable)": {
+  "Shell": {
     "description": "Abrtract type for implementing a wayland shell.",
     "members": {
       "focusPolicy": "This property holds the focus policy of the Shell."
     }
   },
-  "ShellSurface (Uncreatable)": {
+  "ShellSurface": {
     "description": "Provides a common interface for surface roles specified by shell extensions.",
     "members": {
       "modal": "This property is true if the ShellSurface represents a modal dialog.",
@@ -10317,7 +9915,7 @@
       "shellSurface": "This property holds the ShellSurface rendered by this ShellSurfaceItem. It may either be an XdgSurfaceV5, WlShellSurface or IviSurface depending on which shell protocol is in use."
     }
   },
-  "ShiftHandler (Uncreatable)": {
+  "ShiftHandler": {
     "description": "Manages the shift state.",
     "members": {
       "autoCapitalizationEnabled": "This property provides the current state of the automatic capitalization feature.",
@@ -10397,10 +9995,6 @@
       "point": "The eventPoint currently being handled. When no point is currently being handled, this object is reset to default values (all coordinates are 0).",
       "target": "The Item which this handler will manipulate."
     }
-  },
-  "Singletons in QML": {
-    "description": "QML Sequence Types\n  ◦  \nQML Attached Types",
-    "members": {}
   },
   "Skeleton": {
     "description": "Defines a skeletal animation hierarchy.",
@@ -10678,7 +10272,7 @@
       "wrap": "This property holds whether the spinbox wraps. The default value is false."
     }
   },
-  "Spline3DSeries (Uncreatable)": {
+  "Spline3DSeries": {
     "description": "Represents a data series in a 3D spline graph.",
     "members": {
       "baseColor": "The base color of the series.",
@@ -11345,19 +10939,6 @@
   "Surface3DSeries": {
     "description": "Represents a data series in a 3D surface graph.",
     "members": {
-      "dataProxy": "The active data proxy. The series assumes ownership of any proxy set to it and deletes any previously set proxy when a new one is added. The proxy cannot be null or set to another series.",
-      "drawMode": "Sets the drawing mode to one of Surface3DSeries.DrawFlag. Clearing all flags is not allowed.",
-      "flatShadingEnabled": "Sets surface flat shading to enabled. It is preset to true by default. When disabled, the normals on the surface are interpolated making the edges look round. When enabled, the normals are kept the same on a triangle making the color of the triangle solid. This makes the data more readable from the model.",
-      "flatShadingSupported": "Indicates whether flat shading for surfaces is supported by the current system. It requires at least GLSL version 1.2 with GL_EXT_gpu_shader4 extension.",
-      "invalidSelectionPosition": "A constant property providing an invalid selection position. This position is set to the selectedPoint property to clear the selection from this series.",
-      "selectedPoint": "Sets the surface grid point in the position specified by a row and a column in the data array of the series as selected. Only one point can be selected at a time.",
-      "textureFile": "The texture file name for the surface texture. To clear the texture, an empty file name is set.",
-      "wireframeColor": "The color used to draw the gridlines of the surface wireframe."
-    }
-  },
-  "Surface3DSeries (Uncreatable)": {
-    "description": "Represents a data series in a 3D surface graph.",
-    "members": {
       "baseColor": "The base color of the series.",
       "baseColorChanged": "This signal is emitted when baseColor changes to color.",
       "baseGradient": "The base gradient of the series.",
@@ -11415,14 +10996,6 @@
     }
   },
   "SurfaceDataProxy": {
-    "description": "The data proxy for a 3D surface graph.",
-    "members": {
-      "columnCount": "The number of columns in the data array.",
-      "rowCount": "The number of rows in the data array.",
-      "series": "The series this proxy is attached to."
-    }
-  },
-  "SurfaceDataProxy (Uncreatable)": {
     "description": "The data proxy for a 3D surface graph.",
     "members": {
       "columnCount": "The number of columns in the data array.",
@@ -11857,7 +11430,7 @@
       "topInset": "This property holds the top inset for the background."
     }
   },
-  "TextDocument (Uncreatable)": {
+  "TextDocument": {
     "description": "A wrapper around TextEdit's backing QTextDocument.",
     "members": {
       "errorString": "This property is in technology preview and is subject to change.",
@@ -12205,7 +11778,7 @@
     "description": "An AbstractTexture with a TargetCubeMapArray target format.",
     "members": {}
   },
-  "TextureData (Uncreatable)": {
+  "TextureData": {
     "description": "Base type for custom texture data.",
     "members": {}
   },
@@ -12234,7 +11807,7 @@
       "source": "This property holds the current texture source."
     }
   },
-  "TextureProviderExtension (Uncreatable)": {
+  "TextureProviderExtension": {
     "description": "Abstract base type for render extensions that produce a texture.",
     "members": {
       "SamplerHint": "Specifies a hint about the type of texture the extension provides.",
@@ -12243,18 +11816,6 @@
   },
   "TextureRectangle": {
     "description": "An AbstractTexture with a TargetRectangle target format.",
-    "members": {}
-  },
-  "The Date JavaScript Object": {
-    "description": "See also Locale.",
-    "members": {}
-  },
-  "The Number JavaScript Object": {
-    "description": "See also Locale and Locale::currencySymbol().",
-    "members": {}
-  },
-  "The XMLHttpRequest JavaScript Object": {
-    "description": "See also getResponseHeader(), getAllResponseHeaders(), readyState, onreadystatechange, responseXML, responseText, responseType, response, statusText, and status.",
     "members": {}
   },
   "Theme": {
@@ -12459,7 +12020,7 @@
       "uniqueId": "This property holds the unique ID of the touch point or token."
     }
   },
-  "Trace (Uncreatable)": {
+  "Trace": {
     "description": "Trace is a data model for touch input data.",
     "members": {
       "addPoint": "Adds a point to the Trace.",
@@ -12938,7 +12499,7 @@
       "setTouchpoint": "Sends a synthetic touch event to target, moving the touch point with ID pointId to position, with pressed determining if the point is pressed. Also sends the appropriate touch release event if pointId was previously active on a different item."
     }
   },
-  "ViewTransition (Uncreatable)": {
+  "ViewTransition": {
     "description": "Specifies items under transition in a view.",
     "members": {
       "ViewTransition.destination": "This attached property holds the final destination position for the transitioned item within the view.",
@@ -13056,7 +12617,7 @@
       "source": "This property holds the URL of the source. This must be either a local file or in qrc. The source will be read as a Wavefront .obj file and the geometry will be updated."
     }
   },
-  "WaylandClient (Uncreatable)": {
+  "WaylandClient": {
     "description": "Represents a client connected to the WaylandCompositor.",
     "members": {
       "close": "Closes the client",
@@ -13067,7 +12628,7 @@
       "userId": "This property holds the user id of this WaylandClient."
     }
   },
-  "WaylandCompositor (Uncreatable)": {
+  "WaylandCompositor": {
     "description": "Manages the Wayland display server.",
     "members": {
       "addSocketDescriptor": "Listen for client connections on a file descriptor, fd, referring to a server socket already bound and listening.",
@@ -13091,7 +12652,7 @@
       "stackingLevel": "This property holds the stacking level of this hardware layer relative to other hardware layers, and can be used to sort hardware layers. I.e. a layer with a higher level is rendered on top of one with a lower level."
     }
   },
-  "WaylandOutput (Uncreatable)": {
+  "WaylandOutput": {
     "description": "Provides access to a displayable area managed by the compositor.",
     "members": {
       "automaticFrameCallback": "This property holds whether the WaylandOutput automatically sends frame callbacks when rendering.",
@@ -13128,7 +12689,7 @@
       "touchEventsEnabled": "This property holds true if touch events are forwarded to the client surface, false otherwise."
     }
   },
-  "WaylandSeat (Uncreatable)": {
+  "WaylandSeat": {
     "description": "Provides access to keyboard, mouse, and touch input.",
     "members": {
       "cursorSurfaceRequest": "This signal is emitted when the client has requested for a specific surface to be the mouse cursor. For example, when the user hovers over a particular surface, and you want the cursor to change into a resize arrow.",
@@ -13143,7 +12704,7 @@
       "sendUnicodeKeyReleaseEvent": "Sends a key release event of a UCS4 unicode through a text-input protocol."
     }
   },
-  "WaylandSurface (Uncreatable)": {
+  "WaylandSurface": {
     "description": "Represents a rectangular area on an output device.",
     "members": {
       "bufferScale": "This property holds the WaylandSurface's buffer scale. The buffer scale lets a client supply higher resolution buffer data for use on high resolution outputs.",
@@ -13267,17 +12828,6 @@
     }
   },
   "WheelEvent": {
-    "description": "Contains parameters that describe a mouse wheel event.",
-    "members": {
-      "accepted": "Specifies if the mouse wheel event has been accepted",
-      "angleDelta": "Specifies The change wheel angle of the mouse wheel event",
-      "buttons": "Specifies the button if present in the mouse wheel event",
-      "modifiers": "Specifies if any modifiers were applied to the mouse wheel event",
-      "x": "Specifies The X coordinate of the mouse wheel event",
-      "y": "Specifies The Y coordinate of the mouse wheel event"
-    }
-  },
-  "WheelEvent (Uncreatable)": {
     "description": "Provides information about a mouse wheel event.",
     "members": {
       "accepted": "Setting accepted to true prevents the wheel event from being propagated to items below the receiving item or handler.",
@@ -13459,43 +13009,6 @@
     }
   },
   "XYSeries": {
-    "description": "A base type for line, spline, and scatter series.",
-    "members": {
-      "append": "Appends a point with the coordinates x and y to the series.",
-      "at": "Returns the point at the position specified by index. Returns (0, 0) if the index is not valid.",
-      "axisAngular": "The angular axis used for the series, drawn around the polar chart view.",
-      "axisRadial": "The radial axis used for the series, drawn inside the polar chart view.",
-      "axisX": "The x-axis used for the series. If you leave both axisX and axisXTop undefined, a value axis is created for the series.",
-      "axisXTop": "The x-axis used for the series, drawn on top of the chart view.",
-      "axisY": "The y-axis used for the series. If you leave both axisY and axisYRight undefined, a value axis is created for the series.",
-      "axisYRight": "The y-axis used for the series, drawn to the right on the chart view.",
-      "bestFitLineColor": "The color of best fit line.",
-      "bestFitLineVisible": "The visibility of the best fit line. This property is false by default.",
-      "clicked": "This signal is emitted when the user triggers a mouse event by clicking the point point in the chart. For example:",
-      "color": "The color of the series. This is the line (pen) color in case of LineSeries or SplineSeries and the fill (brush) color in case of ScatterSeries or AreaSeries.",
-      "doubleClicked": "This signal is emitted when the user double-clicks the data point point in the chart. The point is the point where the first press was triggered. For example:",
-      "hovered": "This signal is emitted when a mouse is hovered over the point point in the chart. When the mouse moves over the point, state turns true, and when the mouse moves away again, it turns false.",
-      "insert": "Inserts a point with the coordinates x and y to the position specified by index in the series. If the index is 0 or less than 0, the point is prepended to the list of points. If the index is equal to or greater than than the number of points in the series, the point is appended to the list of points.",
-      "pointAdded": "This signal is emitted when a point is added at the position specified by index.",
-      "pointLabelsClipping": "The clipping for data point labels. This property is true by default. The labels on the edge of the plot area are cut when clipping is enabled.",
-      "pointLabelsColor": "The color used for data point labels. By default, the color is the color of the brush defined in theme for labels.",
-      "pointLabelsFont": "The font used for data point labels.",
-      "pointLabelsFormat": "The format used for showing labels with data points.",
-      "pointLabelsVisible": "The visibility of data point labels. This property is false by default.",
-      "pointRemoved": "This signal is emitted when a point is removed from the position specified by index.",
-      "pointReplaced": "This signal is emitted when a point is replaced at the position specified by index.",
-      "pointsRemoved": "This signal is emitted when the number of points specified by count is removed starting at the position specified by index.",
-      "pointsReplaced": "This signal is emitted when all points are replaced with other points.",
-      "pointsVisible": "Whether the data points are visible and should be drawn.",
-      "pressed": "This signal is emitted when the user presses the data point point in the chart and holds down the mouse button. For example:",
-      "released": "This signal is emitted when the user releases the mouse press on the data point specified by point. For example:",
-      "remove": "Removes the point with the coordinates x and y from the series. Does nothing if the point does not exist.",
-      "removePoints": "Removes the number of points specified by count from the series starting at the position specified by index.",
-      "replace": "Replaces the point with the coordinates oldX and oldY with the point with the coordinates newX and newY. Does nothing if the old point does not exist.",
-      "selectedColor": "The color of the selected points. This is the fill (brush) color of points marked as selected. If not specified, value of QXYSeries::color is used as default."
-    }
-  },
-  "XYSeries (Uncreatable)": {
     "description": "A parent type for all x & y series types.",
     "members": {
       "append": "Appends a point with the coordinates x and y to the series.",
@@ -13829,7 +13342,7 @@
       "verticalOffset": "These properties define an offset in pixels for the blur direction center point."
     }
   },
-  "audioDevice QML Value Type": {
+  "audioDevice": {
     "description": "Describes an audio device.",
     "members": {
       "description": "Holds a human readable name of the audio device.",
@@ -13838,18 +13351,18 @@
       "mode": "Holds whether this device is an input or output device."
     }
   },
-  "bool QML Value Type": {
+  "bool": {
     "description": "a binary true/false value.",
     "members": {}
   },
-  "bounds QML Value Type": {
+  "bounds": {
     "description": "Specifies the bounds of a model.",
     "members": {
       "maximum": "Specifies the maximum point of the model bounds.",
       "minimum": "Specifies the minimum point of the model bounds."
     }
   },
-  "boxgradient2d QML Value Type": {
+  "boxgradient2d": {
     "description": "Provides boxgradient2d type matching to QCanvasBoxGradient.",
     "members": {
       "addColorStop": "Adds a color stop with the given color to the gradient at the given offset. 0.0 is the offset at one end of the gradient, 1.0 is the offset at the other end.",
@@ -13861,7 +13374,7 @@
       "setRect": "Sets the rectangle of box gradient to rect."
     }
   },
-  "boxshadow2d QML Value Type": {
+  "boxshadow2d": {
     "description": "Provides boxshadow2d type matching to QCanvasBoxShadow.",
     "members": {
       "blur": "Returns the blur of shadow box.",
@@ -13885,7 +13398,7 @@
       "topRightRadius": "Returns the top-right radius of shadow box. When this is -1, painting of the shadow will use the value of radius() for this corner. The default value is -1."
     }
   },
-  "cameraCapabilities QML Value Type": {
+  "cameraCapabilities": {
     "description": "The cameraCapabilities type holds information about the camera capabilities for a specific map type.",
     "members": {
       "maximumFieldOfView": "This read-only property holds the maximum available field of view with this map type.",
@@ -13896,7 +13409,7 @@
       "minimumZoomLevel": "This read-only property holds the minimum available zoom level with this map type."
     }
   },
-  "cameraDevice QML Value Type": {
+  "cameraDevice": {
     "description": "Describes a camera device.",
     "members": {
       "correctionAngle": "Returns the rotation angle needed to compensate for the physical camera rotation of the camera compared to its native orientation. In other words, the property represents the clockwise angle through which the output image needs to be rotated to be upright on the device screen in its native orientation. Since correctionAngle is relative to the native orientation, this value does not change with altering the device orientation (portrait/landscape). The correction angle may be non-zero mostly on Android, where native and camera orientations are defined by the manufacturer.",
@@ -13907,7 +13420,7 @@
       "videoFormats": "Holds the video formats supported by the camera."
     }
   },
-  "cameraFormat QML Value Type": {
+  "cameraFormat": {
     "description": "Describes a video format supported by a camera device.",
     "members": {
       "maxFrameRate": "Returns the highest frame rate defined by this format.",
@@ -13916,7 +13429,7 @@
       "resolution": "Returns the resolution."
     }
   },
-  "color QML Value Type": {
+  "color": {
     "description": "An ARGB color value.",
     "members": {
       "a": "The Alpha color channel of the RGBA model. Alpha depicts the opacity of each pixel.",
@@ -13932,7 +13445,7 @@
       "valid": "Returns True if the color is valid; otherwise returns False."
     }
   },
-  "conicalgradient2d QML Value Type": {
+  "conicalgradient2d": {
     "description": "Provides conicalgradient2d type matching to QCanvasConicalGradient.",
     "members": {
       "addColorStop": "Adds a color stop with the given color to the gradient at the given offset. 0.0 is the offset at one end of the gradient, 1.0 is the offset at the other end.",
@@ -13942,22 +13455,22 @@
       "startAngle": "Returns the start angle of conical gradient in radians."
     }
   },
-  "contactDetail QML Value Type": {
+  "contactDetail": {
     "description": "The contactDetail type holds a contact detail such as a phone number or a website address.",
     "members": {
       "label": "This property holds a label describing the contact detail.",
       "value": "This property holds the value of the contact detail which may be a phone number, an email address, a website url and so on."
     }
   },
-  "date QML Value Type": {
+  "date": {
     "description": "a date value.",
     "members": {}
   },
-  "double QML Value Type": {
+  "double": {
     "description": "a number with a decimal point, stored in double precision.",
     "members": {}
   },
-  "easingCurve QML Value Type": {
+  "easingCurve": {
     "description": "Value that represents an easing curve.",
     "members": {}
   },
@@ -13965,7 +13478,7 @@
     "description": "Qml equivalent for QEventPoint.",
     "members": {}
   },
-  "font QML Value Type": {
+  "font": {
     "description": "a font value with the properties of QFont.  The font type refers to a font value with the properties of QFont.",
     "members": {
       "bold": "Whether the font weight is bold.",
@@ -13989,14 +13502,14 @@
       "wordSpacing": "The word spacing for the font."
     }
   },
-  "geoCircle QML Value Type": {
+  "geoCircle": {
     "description": "The geoCircle type represents a circular geographic area.",
     "members": {
       "center": "This property holds the coordinate of the center of the geoCircle.",
       "radius": "This property holds the radius of the geoCircle in meters."
     }
   },
-  "geoCoordinate QML Value Type": {
+  "geoCoordinate": {
     "description": "The geoCoordinate type represents and stores a geographic position.",
     "members": {
       "altitude": "This property holds the altitude value (meters above sea level). If the property has not been set, its default value is NaN.",
@@ -14008,20 +13521,20 @@
       "longitude": "This property holds the longitude value of the geographical position (decimal degrees). A positive longitude indicates the Eastern Hemisphere, and a negative longitude indicates the Western Hemisphere If the property has not been set, its default value is NaN."
     }
   },
-  "geoPath QML Value Type": {
+  "geoPath": {
     "description": "The geoPath type represents a geographic path.",
     "members": {
       "path": "This property holds the list of coordinates defining the path.",
       "width": "This property holds the width of the path in meters. This is currently only used when calling the contains() method."
     }
   },
-  "geoPolygon QML Value Type": {
+  "geoPolygon": {
     "description": "The geoPolygon type represents a geographic polygon.",
     "members": {
       "path": "This property holds the list of coordinates defining the polygon."
     }
   },
-  "geoRectangle QML Value Type": {
+  "geoRectangle": {
     "description": "The geoRectangle type represents a rectangular geographic area.",
     "members": {
       "bottomLeft": "This property holds the bottom left coordinate of this geoRectangle.",
@@ -14033,7 +13546,7 @@
       "width": "This property holds the width of this geoRectangle (in degrees). For more details see QGeoRectangle::setWidth()."
     }
   },
-  "geoSatelliteInfo QML Value Type": {
+  "geoSatelliteInfo": {
     "description": "The geoSatelliteInfo type represents basic information about a satellite.",
     "members": {
       "attribute": "Returns the value of the attribute attr or -1 if the value has not been set.",
@@ -14043,7 +13556,7 @@
       "signalStrength": "Holds the signal strength in decibels."
     }
   },
-  "geoShape QML Value Type": {
+  "geoShape": {
     "description": "A geoShape type represents an abstract geographic area.",
     "members": {
       "contains": "Returns true if the coordinate specified by coord is within this shape; otherwise returns false.",
@@ -14052,7 +13565,7 @@
       "type": "Returns the current type of the shape."
     }
   },
-  "graphsline QML Value Type": {
+  "graphsline": {
     "description": "a values for lines based on properties of QGraphsLine.",
     "members": {
       "labelTextColor": "The color of the text used for labels.",
@@ -14062,7 +13575,7 @@
       "subWidth": "The width of the sub lines."
     }
   },
-  "gridpattern2d QML Value Type": {
+  "gridpattern2d": {
     "description": "Provides gridpattern2d type matching to QCanvasGridPattern.",
     "members": {
       "backgroundColor": "Returns the pattern grid background color.",
@@ -14100,11 +13613,11 @@
       "velocity": "A vector representing the average speed and direction of movement"
     }
   },
-  "icon QML Value Type": {
+  "icon": {
     "description": "The icon type represents the icon of a place.",
     "members": {}
   },
-  "imagepattern2d QML Value Type": {
+  "imagepattern2d": {
     "description": "Provides imagepattern2d type matching to QCanvasImagePattern.",
     "members": {
       "imageSize": "Returns the size of a single image in pattern.",
@@ -14117,11 +13630,11 @@
       "tintColor": "Returns the pattern tint color."
     }
   },
-  "int QML Value Type": {
+  "int": {
     "description": "a whole number, e.g. 0, 10, or -20.",
     "members": {}
   },
-  "legendData QML Value Type": {
+  "legendData": {
     "description": "The legendData value type contains information to display on a sets legend marker.",
     "members": {
       "borderColor": "A border color of a legend marker.",
@@ -14136,7 +13649,7 @@
       "radius": "Specifies the radius of the bounding sphere"
     }
   },
-  "lineargradient2d QML Value Type": {
+  "lineargradient2d": {
     "description": "Provides lineargradient2d type matching to QCanvasLinearGradient.",
     "members": {
       "addColorStop": "Adds a color stop with the given color to the gradient at the given offset. 0.0 is the offset at one end of the gradient, 1.0 is the offset at the other end.",
@@ -14146,7 +13659,7 @@
       "startPosition": "Returns the start point of linear gradient."
     }
   },
-  "list QML Value Type": {
+  "list": {
     "description": "a list of QML objects.",
     "members": {}
   },
@@ -14162,11 +13675,11 @@
       "style": "This read-only property gives access to the style of the map type."
     }
   },
-  "matrix4x4 QML Value Type": {
+  "matrix4x4": {
     "description": "A matrix4x4 type is a 4-row and 4-column matrix.",
     "members": {}
   },
-  "mediaFormat QML Value Type": {
+  "mediaFormat": {
     "description": "MediaFormat describes the format of a media file.",
     "members": {
       "audioCodec": "Describes the audio codec used in multimedia file or stream. It can take one of the following values:",
@@ -14183,7 +13696,7 @@
       "videoCodecName": "Returns a string based name for codec."
     }
   },
-  "mediaMetaData QML Value Type": {
+  "mediaMetaData": {
     "description": "Provides meta-data for media files.",
     "members": {
       "clear": "Removes all data from the MediaMetaData object.",
@@ -14196,7 +13709,7 @@
       "value": "Returns the meta data value for Key key, or a null QVariant if no meta-data for the key is available."
     }
   },
-  "path2d QML Value Type": {
+  "path2d": {
     "description": "Provides path2d type, a painter path container matching to QCanvasPath.",
     "members": {
       "addPath": "Adds path into the current path, starting from the command at start and including count amount of commands. Optionally using transform to alter the path points. The range of start and count is checked, so that commands are not accessed more than the path has commands. In case the path shouldn't continue from the current path position, call first moveTo().",
@@ -14219,7 +13732,7 @@
       "setPathWinding": "Sets the current sub-path winding to either \"counterclockwise\" (default) or \"clockwise\". \"counterclockwise\" draws solid subpaths while \"clockwise\" draws holes."
     }
   },
-  "pickResult QML Value Type": {
+  "pickResult": {
     "description": "Contains the results of a pick.",
     "members": {
       "distance": "This property holds the distance between the pick origin and the hit position i.e. the length of the ray. In the case of using viewport coordinates for picking the pick origin will be the active camera's position.",
@@ -14234,14 +13747,14 @@
       "uvPosition": "This property holds the UV position of the hit. The UV position is calculated as the normalized local x and y coordinates of the hit point relative to the bounding volume. Useful for further picking against an offscreen-rendered object."
     }
   },
-  "placeAttribute QML Value Type": {
+  "placeAttribute": {
     "description": "The placeAttribute type holds generic place attribute information.",
     "members": {
       "label": "This property holds the attribute label which is a user visible string describing the attribute.",
       "text": "This property holds the attribute text which can be used to show additional information about the place."
     }
   },
-  "point QML Value Type": {
+  "point": {
     "description": "a value with x and y attributes.",
     "members": {}
   },
@@ -14251,18 +13764,18 @@
       "numericId": "This property gives the numeric ID of the PointerDevice, if available; otherwise it is -1."
     }
   },
-  "qmlProperty QML Value Type": {
+  "qmlProperty": {
     "description": "a value referring to a property of an object.",
     "members": {
       "name": "This read-only property holds the name of the referenced property.",
       "object": "This read-only property holds the object of the referenced property."
     }
   },
-  "quaternion QML Value Type": {
+  "quaternion": {
     "description": "A quaternion type has scalar, x, y, and z attributes.",
     "members": {}
   },
-  "radialgradient2d QML Value Type": {
+  "radialgradient2d": {
     "description": "Provides radialgradient2d type matching to QCanvasRadialGradient.",
     "members": {
       "addColorStop": "Adds a color stop with the given color to the gradient at the given offset. 0.0 is the offset at one end of the gradient, 1.0 is the offset at the other end.",
@@ -14278,7 +13791,7 @@
       "setOuterRadius": "Sets the outer radius of radial gradient to radius. End color will be drawn at this radius from outer center position."
     }
   },
-  "ratings QML Value Type": {
+  "ratings": {
     "description": "The ratings type holds place rating information.",
     "members": {
       "average": "This property holds the average of the individual ratings.",
@@ -14286,15 +13799,15 @@
       "maximum": "This property holds the maximum rating value."
     }
   },
-  "real QML Value Type": {
+  "real": {
     "description": "a number with a decimal point.",
     "members": {}
   },
-  "rect QML Value Type": {
+  "rect": {
     "description": "a value with x, y, width and height attributes.",
     "members": {}
   },
-  "renderTargetBlend QML Value Type": {
+  "renderTargetBlend": {
     "description": "Defines blending parameters for a single color attachment of a render pass.",
     "members": {
       "blendEnabled": "If set to true, enables blending for the color attachment. If set to false, disables blending and the output color is written directly to the attachment. The default value is false.",
@@ -14307,7 +13820,7 @@
       "srcColor": "Sets the source color blend factor. This value scales the RGB components of the fragment shader output before the blend operation. The default value is One."
     }
   },
-  "route QML Value Type": {
+  "route": {
     "description": "The route type represents one geographical route.",
     "members": {
       "bounds": "Read-only property which holds a bounding box which encompasses the entire route.",
@@ -14344,7 +13857,7 @@
       "travelTime": "Read-only property which holds the estimated amount of time it will take to traverse this segment, in seconds."
     }
   },
-  "size QML Value Type": {
+  "size": {
     "description": "a value with width and height attributes.",
     "members": {}
   },
@@ -14384,15 +13897,15 @@
       "keyType": "Holds KeyType enumeration value."
     }
   },
-  "string QML Value Type": {
+  "string": {
     "description": "A free form text string.",
     "members": {}
   },
-  "supplier QML Value Type": {
+  "supplier": {
     "description": "Holds data regarding the supplier of a place, a place's image, review, or editorial.",
     "members": {}
   },
-  "transform2d QML Value Type": {
+  "transform2d": {
     "description": "Provides transform2d type,a 3x3 2D transformation matrix, matching to QTransform.",
     "members": {
       "determinant": "Returns the determinant of this transform2d.",
@@ -14417,38 +13930,38 @@
       "transposed": "Returns the transpose of this transform2d."
     }
   },
-  "url QML Value Type": {
+  "url": {
     "description": "a resource locator.",
     "members": {}
   },
-  "user QML Value Type": {
+  "user": {
     "description": "The user type identifies a user who contributed a particular Place content item.",
     "members": {
       "name": "This property holds the name of a user.",
       "userId": "This property holds the unique identifier of the user."
     }
   },
-  "var QML Value Type": {
+  "var": {
     "description": "a generic property type.",
     "members": {}
   },
-  "variant QML Value Type": {
+  "variant": {
     "description": "a generic property type.",
     "members": {}
   },
-  "vector2d QML Value Type": {
+  "vector2d": {
     "description": "A vector2d type has x and y attributes.",
     "members": {}
   },
-  "vector3d QML Value Type": {
+  "vector3d": {
     "description": "a value with x, y, and z attributes.",
     "members": {}
   },
-  "vector4d QML Value Type": {
+  "vector4d": {
     "description": "A vector4d type has x, y, z and w attributes.",
     "members": {}
   },
-  "voice QML Value Type": {
+  "voice": {
     "description": "The voice type represents a particular voice.",
     "members": {
       "age": "This property holds the age of the voice.",
@@ -14458,7 +13971,7 @@
       "name": "This property holds the name of the voice."
     }
   },
-  "void QML Value Type": {
+  "void": {
     "description": "The empty value type.",
     "members": {}
   }

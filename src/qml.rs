@@ -5,20 +5,33 @@ use tree_sitter::Node;
 
 pub mod extractors;
 
-pub enum QMLBasicType {
-    Int,
-    Real,
-    Bool,
-    String,
-    Var,
+pub trait TypeNameResolver {
+    fn resolve_type_name<'a>(&'a self, raw: &'a str) -> &'a str;
 }
 
-pub enum QMLPropertyType {
-    BuiltIn(QMLBasicType),
-    Custom(String),
+impl TypeNameResolver for () {
+    fn resolve_type_name<'a>(&'a self, raw: &'a str) -> &'a str {
+        raw
+    }
 }
 
-#[derive(Default, PartialEq, Eq)]
+pub trait QMLMember {
+    fn name(&self) -> &str;
+    fn format_signature(&self, resolver: &dyn TypeNameResolver) -> String;
+}
+
+#[derive(Clone)]
+pub enum QMLTypeKind {
+    /// The usual QML components
+    Object { creatable: bool },
+    /// QML value type (e.g. `int`, `string`, `font`, `color`)
+    ValueType,
+    /// C++ base types (`QObject`, `QQuickAnchors`, etc.)
+    /// Resolvable via `prototype` chains
+    Anonymous,
+}
+
+#[derive(Clone, Default, PartialEq, Eq)]
 pub enum QMLPropertyModifier {
     #[default]
     None,
@@ -27,87 +40,50 @@ pub enum QMLPropertyModifier {
     Default,
 }
 
+#[derive(Clone)]
 pub struct QMLProperty {
     pub name: String,
-    pub p_type: QMLPropertyType,
+    pub type_name: String,
     pub modifier: QMLPropertyModifier,
     pub range: Option<Range>,
 }
 
+#[derive(Clone)]
 pub struct QMLParameter {
     pub name: String,
-    pub p_type: Option<QMLPropertyType>,
+    pub type_name: Option<String>,
 }
 
+#[derive(Clone)]
 pub struct QMLSignal {
     pub name: String,
     pub parameters: Vec<QMLParameter>,
     pub range: Option<Range>,
 }
 
+#[derive(Clone)]
 pub struct QMLMethod {
     pub name: String,
-    pub return_type: Option<QMLPropertyType>,
+    pub return_type: Option<String>,
     pub parameters: Vec<QMLParameter>,
     pub range: Option<Range>,
 }
 
-pub struct QMLComponent {
-    pub cpp_name: String,
-    pub qml_name: Option<String>,
+#[derive(Clone)]
+pub struct QMLType {
+    pub name: String,
+    pub cpp_name: Option<String>,
+    pub kind: QMLTypeKind,
+
     pub prototype: Option<String>,
     pub module: Option<String>,
-    pub location: Option<Location>,
+    pub extension: Option<String>,
 
     pub properties: Vec<QMLProperty>,
     pub signals: Vec<QMLSignal>,
     pub methods: Vec<QMLMethod>,
-}
 
-impl FromStr for QMLBasicType {
-    type Err = ();
-
-    fn from_str(s: &str) -> Result<Self, Self::Err> {
-        match s {
-            "int" => Ok(Self::Int),
-            "real" => Ok(Self::Real),
-            "bool" => Ok(Self::Bool),
-            "string" => Ok(Self::String),
-            "var" => Ok(Self::Var),
-            _ => Err(()),
-        }
-    }
-}
-
-impl fmt::Display for QMLBasicType {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let basic_type_str = match self {
-            QMLBasicType::Int => "int",
-            QMLBasicType::Real => "real",
-            QMLBasicType::Bool => "bool",
-            QMLBasicType::String => "string",
-            QMLBasicType::Var => "var",
-        };
-        write!(f, "{}", basic_type_str)
-    }
-}
-
-impl From<String> for QMLPropertyType {
-    fn from(value: String) -> Self {
-        match QMLBasicType::from_str(&value) {
-            Ok(basic_type) => Self::BuiltIn(basic_type),
-            Err(_) => Self::Custom(value),
-        }
-    }
-}
-
-impl fmt::Display for QMLPropertyType {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            QMLPropertyType::BuiltIn(basic_type) => write!(f, "{}", basic_type),
-            QMLPropertyType::Custom(custom) => write!(f, "{}", custom),
-        }
-    }
+    pub location: Option<Location>,
 }
 
 impl FromStr for QMLPropertyModifier {
@@ -136,48 +112,105 @@ impl fmt::Display for QMLPropertyModifier {
     }
 }
 
+impl QMLMember for QMLProperty {
+    fn name(&self) -> &str {
+        &self.name
+    }
+
+    fn format_signature(&self, resolver: &dyn TypeNameResolver) -> String {
+        format!(
+            "{}property {}: {}",
+            self.modifier,
+            self.name,
+            resolver.resolve_type_name(&self.type_name)
+        )
+    }
+}
+
+impl fmt::Display for QMLProperty {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.format_signature(&()))
+    }
+}
+
+impl QMLParameter {
+    pub fn format_with(&self, resolver: &dyn TypeNameResolver) -> String {
+        match &self.type_name {
+            Some(type_name) => format!("{}: {}", self.name, resolver.resolve_type_name(type_name)),
+            None => self.name.clone(),
+        }
+    }
+}
+
 impl fmt::Display for QMLParameter {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match &self.p_type {
-            Some(p_type) => write!(f, "{}: {}", self.name, p_type),
-            None => write!(f, "{}", self.name),
-        }
+        f.write_str(&self.format_with(&()))
+    }
+}
+
+impl QMLMember for QMLSignal {
+    fn name(&self) -> &str {
+        &self.name
+    }
+
+    fn format_signature(&self, resolver: &dyn TypeNameResolver) -> String {
+        let params = self
+            .parameters
+            .iter()
+            .map(|p| p.format_with(resolver))
+            .collect::<Vec<_>>()
+            .join(", ");
+        format!("signal {}({})", self.name, params)
     }
 }
 
 impl fmt::Display for QMLSignal {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.format_signature(&()))
+    }
+}
+
+impl QMLMember for QMLMethod {
+    fn name(&self) -> &str {
+        &self.name
+    }
+
+    fn format_signature(&self, resolver: &dyn TypeNameResolver) -> String {
         let params = self
             .parameters
             .iter()
-            .map(ToString::to_string)
+            .map(|p| p.format_with(resolver))
             .collect::<Vec<_>>()
             .join(", ");
-        write!(f, "signal {}({})", self.name, params)
+        match &self.return_type {
+            Some(ret) => format!(
+                "function {}({}): {}",
+                self.name,
+                params,
+                resolver.resolve_type_name(ret)
+            ),
+            None => format!("function {}({})", self.name, params),
+        }
     }
 }
 
 impl fmt::Display for QMLMethod {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let params = self
-            .parameters
-            .iter()
-            .map(ToString::to_string)
-            .collect::<Vec<_>>()
-            .join(", ");
-        match &self.return_type {
-            Some(ret) => write!(f, "function {}({}): {}", self.name, params, ret),
-            None => write!(f, "function {}({})", self.name, params),
-        }
+        f.write_str(&self.format_signature(&()))
     }
 }
 
-impl QMLComponent {
-    pub fn name(&self) -> &str {
-        match &self.qml_name {
-            Some(name) => name,
-            None => &self.cpp_name,
-        }
+impl QMLType {
+    pub fn is_creatable(&self) -> bool {
+        matches!(self.kind, QMLTypeKind::Object { creatable: true })
+    }
+
+    pub fn is_value_type(&self) -> bool {
+        matches!(self.kind, QMLTypeKind::ValueType)
+    }
+
+    pub fn is_anonymous(&self) -> bool {
+        matches!(self.kind, QMLTypeKind::Anonymous)
     }
 }
 

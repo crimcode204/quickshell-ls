@@ -100,6 +100,7 @@ impl LocalInstance {
                         if let Some(prop) = crate::qml::extractors::extract_property(item, source) {
                             properties.push(prop);
                         }
+                        children.append(&mut Self::build_tree_inner(item, source, doc_name, false));
                     }
                     ts_kinds::UI_SIGNAL => {
                         if let Some(sig) = crate::qml::extractors::extract_signal(item, source) {
@@ -115,15 +116,14 @@ impl LocalInstance {
                         children.push(Self::parse_object(item, source, doc_name, false));
                     }
                     ts_kinds::UI_BINDING => {
-                        if let Some(name_node) = item.child_by_field_name("name") {
-                            if name_node.utf8_text(source).unwrap_or("") == "id" {
-                                if let Some(value_node) = item.child_by_field_name("value") {
-                                    id = value_node
-                                        .utf8_text(source)
-                                        .ok()
-                                        .map(|s| s.trim().to_string());
-                                }
-                            }
+                        if let Some(name_node) = item.child_by_field_name("name")
+                            && name_node.utf8_text(source).unwrap_or("") == "id"
+                            && let Some(value_node) = item.child_by_field_name("value")
+                        {
+                            id = value_node
+                                .utf8_text(source)
+                                .ok()
+                                .map(|s| s.trim().to_string());
                         }
 
                         children.append(&mut Self::build_tree_inner(item, source, doc_name, false));

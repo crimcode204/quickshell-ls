@@ -14,7 +14,7 @@ pub fn workspace_symbol(
         let Some(location) = &comp.location else {
             return;
         };
-        let comp_name = comp.name();
+        let comp_name = comp.name.as_str();
 
         if comp_name.to_lowercase().contains(&query_lower) {
             symbols.push(SymbolInformation {

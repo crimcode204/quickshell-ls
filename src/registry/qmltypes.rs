@@ -3,7 +3,9 @@ use std::sync::LazyLock;
 use tree_sitter::{Node, Parser, Query, QueryCursor, StreamingIterator};
 
 use crate::{
-    qml::{QMLComponent, QMLMethod, QMLParameter, QMLProperty, QMLPropertyModifier, QMLSignal},
+    qml::{
+        QMLMethod, QMLParameter, QMLProperty, QMLPropertyModifier, QMLSignal, QMLType, QMLTypeKind,
+    },
     ts_kinds,
 };
 
@@ -17,7 +19,7 @@ static QMLTYPES_QUERY: LazyLock<Query> = LazyLock::new(|| {
     Query::new(&language, query_string).expect("Failed to compile qml types query")
 });
 
-pub fn parse_qmltypes_file(source: &str) -> Vec<QMLComponent> {
+pub fn parse_qmltypes_file(source: &str) -> Vec<QMLType> {
     let mut components = Vec::new();
     let mut parser = Parser::new();
     parser
@@ -40,22 +42,26 @@ pub fn parse_qmltypes_file(source: &str) -> Vec<QMLComponent> {
                 }
 
                 let component_node = capture.node.parent().unwrap();
-                if let Some(component) = extract_component(component_node, text_bytes) {
-                    components.push(component);
-                }
+                components.extend(extract_components(component_node, text_bytes));
             }
         });
 
     components
 }
 
-pub fn extract_component(node: Node, source: &[u8]) -> Option<QMLComponent> {
-    let cpp_name = find_binding_value(node, "name", source)?;
+pub fn extract_components(node: Node, source: &[u8]) -> Vec<QMLType> {
+    let Some(cpp_name) = find_binding_value(node, "name", source) else {
+        return Vec::new();
+    };
     let prototype = find_binding_value(node, "prototype", source);
-    let exports = find_binding_value(node, "exports", source);
-    let (qml_name, module) = resolve_qml_name_and_module(exports);
-
+    let extension = find_binding_value(node, "extension", source);
+    let exports = resolve_exports(find_binding_value(node, "exports", source));
     let default_prop_name = find_binding_value(node, "defaultProperty", source);
+
+    let access_semantics = find_binding_value(node, "accessSemantics", source);
+    let is_value_type = access_semantics.as_deref() == Some("value");
+    let creatable = access_semantics.as_deref() != Some("none")
+        && find_binding_value(node, "isCreatable", source).is_none_or(|val| val != "false");
 
     let mut properties = Vec::new();
     let mut signals = Vec::new();
@@ -95,17 +101,55 @@ pub fn extract_component(node: Node, source: &[u8]) -> Option<QMLComponent> {
         });
     });
 
-    Some(QMLComponent {
-        cpp_name,
-        prototype,
-        qml_name,
-        module,
-        location: None,
+    if exports.is_empty() {
+        return vec![QMLType {
+            name: cpp_name.clone(),
+            cpp_name: Some(cpp_name),
+            kind: QMLTypeKind::Anonymous,
+            prototype,
+            module: None,
+            extension,
+            properties,
+            signals,
+            methods,
+            location: None,
+        }];
+    }
 
+    let kind = if is_value_type {
+        QMLTypeKind::ValueType
+    } else {
+        QMLTypeKind::Object { creatable }
+    };
+
+    let last_idx = exports.len() - 1;
+    let mut base = Some(QMLType {
+        name: String::new(),
+        cpp_name: Some(cpp_name),
+        kind,
+        prototype,
+        module: None,
+        extension,
         properties,
         signals,
         methods,
-    })
+        location: None,
+    });
+
+    exports
+        .into_iter()
+        .enumerate()
+        .map(|(i, (name, module))| {
+            let mut ty = if i == last_idx {
+                base.take().unwrap()
+            } else {
+                base.as_ref().unwrap().clone()
+            };
+            ty.name = name;
+            ty.module = module;
+            ty
+        })
+        .collect()
 }
 
 fn extract_property(node: Node, source: &[u8]) -> Option<QMLProperty> {
@@ -116,7 +160,7 @@ fn extract_property(node: Node, source: &[u8]) -> Option<QMLProperty> {
 
     Some(QMLProperty {
         name,
-        p_type: type_name.into(),
+        type_name: type_name.into(),
         modifier: if is_readonly {
             QMLPropertyModifier::Readonly
         } else {
@@ -145,7 +189,10 @@ fn extract_parameters(node: Node, source: &[u8]) -> Vec<QMLParameter> {
             let name =
                 find_binding_value(param_node, "name", source).unwrap_or_else(|| "arg".to_string());
             let p_type = find_binding_value(param_node, "type", source).map(Into::into);
-            Some(QMLParameter { name, p_type })
+            Some(QMLParameter {
+                name,
+                type_name: p_type,
+            })
         })
         .collect()
 }
@@ -198,29 +245,32 @@ fn find_binding_value(node: Node, key: &str, source: &[u8]) -> Option<String> {
     })
 }
 
-/// Extracts the latest QML name from a list of exports
-fn resolve_qml_name_and_module(raw_exports: Option<String>) -> (Option<String>, Option<String>) {
+/// Extracts all unique `(qml_name, module)` pairs from an `exports` list
+/// When the same QML name appears across multiple versions, the latest entry wins
+fn resolve_exports(raw_exports: Option<String>) -> Vec<(String, Option<String>)> {
     let Some(binding) = raw_exports else {
-        return (None, None);
+        return Vec::new();
     };
 
-    // Skip first empty match, jump over separating commas
-    let exports = binding.split('"').skip(1).step_by(2);
+    let mut resolved: Vec<_> = Vec::new();
 
-    let Some(last_export) = exports.last() else {
-        return (None, None);
-    };
-    let Some(name_and_module) = last_export.split(' ').next() else {
-        return (None, None);
-    };
+    for export in binding.split('"').skip(1).step_by(2) {
+        let Some(name_and_module) = export.split_whitespace().next() else {
+            continue;
+        };
 
-    let mut parts = name_and_module.split('/');
-    let first = parts.next();
-    let second = parts.next();
+        let (name, module) = match name_and_module.split_once('/') {
+            Some((module, name)) => (name.to_string(), Some(module.to_string())),
+            None if !name_and_module.is_empty() => (name_and_module.to_string(), None),
+            None => continue,
+        };
 
-    match (first, second) {
-        (Some(module), Some(name)) => (Some(name.to_string()), Some(module.to_string())),
-        (Some(name), None) => (Some(name.to_string()), None),
-        _ => (None, None),
+        if let Some(existing) = resolved.iter_mut().find(|(n, _)| n == &name) {
+            existing.1 = module;
+        } else {
+            resolved.push((name, module));
+        }
     }
+
+    resolved
 }

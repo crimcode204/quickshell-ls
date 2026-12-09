@@ -6,38 +6,40 @@ use crate::{
         QT_DOCS,
         resolver::{ExpressionMember, resolve_expression},
     },
-    qml::{QMLComponent, QMLMethod, QMLProperty, QMLSignal},
+    qml::{QMLMember, QMLType},
     registry::ComponentRegistry,
 };
 
 pub fn hover(
     position: tower_lsp::lsp_types::Position,
     doc_state: &DocState,
-    workspace: &ComponentRegistry,
+    registry: &ComponentRegistry,
 ) -> Option<Hover> {
     let node = doc_state.node_at(position)?;
 
-    match resolve_expression(node, doc_state, workspace)? {
+    match resolve_expression(node, doc_state, registry)? {
         ExpressionMember::LocalProperty { property, instance } => {
-            return Some(property_hover_info(property, &instance.type_name));
+            return Some(member_hover_info(property, &instance.type_name, registry));
         }
         ExpressionMember::GlobalProperty {
             property,
             component,
-        } => return Some(property_hover_info(property, component.name())),
+        } => return Some(member_hover_info(property, &component.name, registry)),
         ExpressionMember::LocalSignal { signal, instance } => {
-            return Some(signal_hover_info(signal, &instance.type_name));
+            return Some(member_hover_info(signal, &instance.type_name, registry));
         }
         ExpressionMember::GlobalSignal { signal, component } => {
-            return Some(signal_hover_info(signal, component.name()));
+            return Some(member_hover_info(signal, &component.name, registry));
         }
         ExpressionMember::LocalMethod { method, instance } => {
-            return Some(method_hover_info(method, &instance.type_name));
+            return Some(member_hover_info(method, &instance.type_name, registry));
         }
         ExpressionMember::GlobalMethod { method, component } => {
-            return Some(method_hover_info(method, component.name()));
+            return Some(member_hover_info(method, &component.name, registry));
         }
-        ExpressionMember::Component(component) => return Some(component_hover_info(&component)),
+        ExpressionMember::Component(component) => {
+            return Some(component_hover_info(&component, &registry));
+        }
         ExpressionMember::IdReference(instance) => {
             let signature = format!("id {}: {}", doc_state.node_text(&node), instance.type_name);
             let mut builder = HoverBuilder::new().signature(signature);
@@ -51,63 +53,54 @@ pub fn hover(
     }
 }
 
-fn component_hover_info(component: &QMLComponent) -> Hover {
+fn component_hover_info(component: &QMLType, registry: &ComponentRegistry) -> Hover {
     let module_str = component.module.as_deref().unwrap_or("");
-    let proto_str = component.prototype.as_deref().unwrap_or("");
+    let proto_str = component
+        .prototype
+        .as_deref()
+        .map(|p| registry.display_type_name(p))
+        .unwrap_or("");
 
-    let signature = format!(
-        "{}component {}{}",
-        if module_str.is_empty() {
-            "".to_string()
-        } else {
-            format!("import {}\n\n", module_str)
-        },
-        component.name(),
-        if proto_str.is_empty() {
-            "".to_string()
-        } else {
-            format!(" : {}", proto_str)
-        }
-    );
+    let module = if module_str.is_empty() {
+        String::new()
+    } else {
+        format!("import {}\n\n", module_str)
+    };
+    let keyword = if component.is_value_type() {
+        "value type"
+    } else {
+        "component"
+    };
+    let prototype = if proto_str.is_empty() {
+        String::new()
+    } else {
+        format!(" : {}", proto_str)
+    };
+
+    let signature = format!("{}{} {}{}", module, keyword, component.name, prototype);
 
     let mut builder = HoverBuilder::new().signature(signature);
 
-    if let Some(docs) = QT_DOCS.get(component.name()) {
+    if let Some(docs) = QT_DOCS.get(&component.name) {
         builder = builder.docs(&docs.description);
     }
 
     builder.build()
 }
 
-fn property_hover_info(property: &QMLProperty, parent_comp_name: &str) -> Hover {
+fn member_hover_info(member: &impl QMLMember, owner: &str, registry: &ComponentRegistry) -> Hover {
     let mut builder = HoverBuilder::new()
-        .signature(format!(
-            "{}property {}: {}",
-            property.modifier, property.name, property.p_type
-        ))
-        .prop_owner(parent_comp_name);
+        .signature(member.format_signature(registry))
+        .prop_owner(owner);
 
-    if let Some(parent_docs) = QT_DOCS.get(parent_comp_name) {
-        if let Some(prop_desc) = parent_docs.properties.get(&property.name) {
-            builder = builder.docs(prop_desc)
-        }
+    if let Some(desc) = QT_DOCS
+        .get(owner)
+        .and_then(|docs| docs.members.get(member.name()))
+    {
+        builder = builder.docs(desc)
     }
 
     builder.build()
-}
-
-fn signal_hover_info(signal: &QMLSignal, owner: &str) -> Hover {
-    HoverBuilder::new()
-        .signature(signal.to_string())
-        .prop_owner(owner)
-        .build()
-}
-
-fn method_hover_info(method: &QMLMethod, owner: &str) -> Hover {
-    HoverBuilder::new()
-        .signature(method.to_string())
-        .prop_owner(owner)
-        .build()
 }
 
 #[derive(Default)]

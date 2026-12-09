@@ -20,7 +20,7 @@ fn instance_to_symbol(instance: &LocalInstance, doc_state: &DocState) -> Documen
         let prop_range = prop.range?;
         Some(DocumentSymbol {
             name: prop.name.clone(),
-            detail: Some(format!("{}{}", prop.modifier, prop.p_type)),
+            detail: Some(format!("{}{}", prop.modifier, prop.type_name)),
             kind: SymbolKind::PROPERTY,
             tags: None,
             deprecated: None,

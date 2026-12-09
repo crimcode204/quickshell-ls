@@ -4,7 +4,7 @@ use tree_sitter::Node;
 
 use crate::{
     doc_state::{DocState, LocalInstance},
-    qml::{QMLComponent, QMLMethod, QMLProperty, QMLPropertyType, QMLSignal},
+    qml::{QMLMethod, QMLProperty, QMLSignal, QMLType},
     registry::ComponentRegistry,
     ts_kinds,
 };
@@ -16,7 +16,7 @@ pub enum ExpressionMember<'a> {
     },
     GlobalProperty {
         property: &'a QMLProperty,
-        component: &'a QMLComponent,
+        component: &'a QMLType,
     },
     LocalSignal {
         signal: &'a QMLSignal,
@@ -24,7 +24,7 @@ pub enum ExpressionMember<'a> {
     },
     GlobalSignal {
         signal: &'a QMLSignal,
-        component: &'a QMLComponent,
+        component: &'a QMLType,
     },
     LocalMethod {
         method: &'a QMLMethod,
@@ -32,9 +32,9 @@ pub enum ExpressionMember<'a> {
     },
     GlobalMethod {
         method: &'a QMLMethod,
-        component: &'a QMLComponent,
+        component: &'a QMLType,
     },
-    Component(&'a QMLComponent),
+    Component(&'a QMLType),
     IdReference(&'a LocalInstance),
 }
 
@@ -69,7 +69,8 @@ impl<'a> PartialEq for ExpressionMember<'a> {
                     instance,
                 },
             ) => {
-                lp.name == gp.name && instance.registered_name.as_deref() == Some(component.name())
+                lp.name == gp.name
+                    && instance.registered_name.as_deref() == Some(component.name.as_str())
             }
             (Self::LocalSignal { signal: s1, .. }, Self::LocalSignal { signal: s2, .. }) => {
                 std::ptr::eq(*s1, *s2)
@@ -97,7 +98,8 @@ impl<'a> PartialEq for ExpressionMember<'a> {
                     instance,
                 },
             ) => {
-                ls.name == gs.name && instance.registered_name.as_deref() == Some(component.name())
+                ls.name == gs.name
+                    && instance.registered_name.as_deref() == Some(component.name.as_str())
             }
             (Self::LocalMethod { method: m1, .. }, Self::LocalMethod { method: m2, .. }) => {
                 std::ptr::eq(*m1, *m2)
@@ -125,7 +127,8 @@ impl<'a> PartialEq for ExpressionMember<'a> {
                     instance,
                 },
             ) => {
-                lm.name == gm.name && instance.registered_name.as_deref() == Some(component.name())
+                lm.name == gm.name
+                    && instance.registered_name.as_deref() == Some(component.name.as_str())
             }
             (Self::Component(c1), Self::Component(c2)) => std::ptr::eq(*c1, *c2),
             (Self::IdReference(i1), Self::IdReference(i2)) => std::ptr::eq(*i1, *i2),
@@ -151,7 +154,7 @@ pub fn resolve_component<'a>(
     name: &str,
     doc_state: &DocState,
     registry: &'a ComponentRegistry,
-) -> Option<&'a QMLComponent> {
+) -> Option<&'a QMLType> {
     let local_name = format!("{}.{}", doc_state.name, name);
     if let Some(comp) = registry.component(&local_name) {
         return Some(comp);
@@ -220,19 +223,18 @@ pub fn resolve_signal_on_type<'a>(
     doc_state: &'a DocState,
     registry: &'a ComponentRegistry,
 ) -> Option<ExpressionMember<'a>> {
-    let mut current_proto = Some(type_name);
-
-    while let Some(proto_name) = current_proto {
-        let comp = resolve_component(proto_name, doc_state, registry)?;
+    let mut found = None;
+    walk_type_hierarchy(type_name, doc_state, registry, |comp| {
         if let Some(signal) = comp.signals.iter().find(|s| s.name == signal_name) {
-            return Some(ExpressionMember::GlobalSignal {
+            found = Some(ExpressionMember::GlobalSignal {
                 signal,
                 component: comp,
             });
+            return true;
         }
-        current_proto = comp.prototype.as_deref();
-    }
-    None
+        false
+    });
+    found
 }
 
 pub fn resolve_method_on_type<'a>(
@@ -241,19 +243,18 @@ pub fn resolve_method_on_type<'a>(
     doc_state: &'a DocState,
     registry: &'a ComponentRegistry,
 ) -> Option<ExpressionMember<'a>> {
-    let mut current_proto = Some(type_name);
-
-    while let Some(proto_name) = current_proto {
-        let comp = resolve_component(proto_name, doc_state, registry)?;
+    let mut found = None;
+    walk_type_hierarchy(type_name, doc_state, registry, |comp| {
         if let Some(method) = comp.methods.iter().find(|m| m.name == method_name) {
-            return Some(ExpressionMember::GlobalMethod {
+            found = Some(ExpressionMember::GlobalMethod {
                 method,
                 component: comp,
             });
+            return true;
         }
-        current_proto = comp.prototype.as_deref();
-    }
-    None
+        false
+    });
+    found
 }
 
 /// Resolves a signal handler (`onClicked` or `onWidthChanged`) on the innermost enclosing instance.
@@ -337,10 +338,10 @@ fn find_instance_by_id<'a>(
     target_id: &str,
 ) -> Option<&'a LocalInstance> {
     for instance in instances {
-        if let Some(id) = &instance.id {
-            if id == target_id {
-                return Some(instance);
-            }
+        if let Some(id) = &instance.id
+            && id == target_id
+        {
+            return Some(instance);
         }
 
         if let Some(found) = find_instance_by_id(&instance.children, target_id) {
@@ -360,20 +361,18 @@ pub fn resolve_property_on_type<'a>(
     doc_state: &'a DocState,
     registry: &'a ComponentRegistry,
 ) -> Option<ExpressionMember<'a>> {
-    let mut current_proto = Some(type_name);
-
-    while let Some(proto_name) = current_proto {
-        let comp = resolve_component(proto_name, doc_state, registry)?;
+    let mut found = None;
+    walk_type_hierarchy(type_name, doc_state, registry, |comp| {
         if let Some(property) = comp.properties.iter().find(|p| p.name == prop_name) {
-            return Some(ExpressionMember::GlobalProperty {
+            found = Some(ExpressionMember::GlobalProperty {
                 property,
                 component: comp,
             });
+            return true;
         }
-        current_proto = comp.prototype.as_deref();
-    }
-
-    None
+        false
+    });
+    found
 }
 
 pub fn resolve_identifier<'a>(
@@ -503,45 +502,85 @@ pub fn resolve_expression<'a>(
     }
 }
 
+fn owner_file_prefix(owner_name: &str) -> &str {
+    owner_name.split('.').next().unwrap_or(owner_name)
+}
+
+fn resolve_component_in_context<'a>(
+    name: &str,
+    owner_name: Option<&str>,
+    doc_state: &'a DocState,
+    registry: &'a ComponentRegistry,
+) -> Option<&'a QMLType> {
+    if let Some(owner) = owner_name {
+        let owner_scoped = format!("{}.{}", owner_file_prefix(owner), name);
+        if let Some(comp) = registry.component(&owner_scoped) {
+            return Some(comp);
+        }
+    }
+
+    resolve_component(name, doc_state, registry)
+}
+
+fn resolve_member_target_type<'a>(
+    member: &ExpressionMember<'a>,
+    doc_state: &'a DocState,
+    registry: &'a ComponentRegistry,
+) -> Option<&'a str> {
+    match member {
+        ExpressionMember::LocalProperty { property, .. } => {
+            resolve_component(&property.type_name, doc_state, registry).map(|c| c.name.as_str())
+        }
+        ExpressionMember::GlobalProperty {
+            property,
+            component,
+        } => resolve_component_in_context(
+            &property.type_name,
+            Some(&component.name),
+            doc_state,
+            registry,
+        )
+        .map(|c| c.name.as_str()),
+        ExpressionMember::LocalSignal { .. } | ExpressionMember::GlobalSignal { .. } => None,
+        ExpressionMember::LocalMethod { method, .. } => method
+            .return_type
+            .as_deref()
+            .and_then(|t| resolve_component(t, doc_state, registry))
+            .map(|c| c.name.as_str()),
+        ExpressionMember::GlobalMethod { method, component } => method
+            .return_type
+            .as_deref()
+            .and_then(|t| {
+                resolve_component_in_context(t, Some(&component.name), doc_state, registry)
+            })
+            .map(|c| c.name.as_str()),
+        ExpressionMember::Component(component) => Some(component.name.as_str()),
+        ExpressionMember::IdReference(instance) => Some(instance.type_name.as_str()),
+    }
+}
+
 pub fn resolve_member_access<'a>(
     object_node: Node,
     member_name: &str,
     doc_state: &'a DocState,
     registry: &'a ComponentRegistry,
 ) -> Option<ExpressionMember<'a>> {
-    match resolve_expression(object_node, doc_state, registry)? {
-        ExpressionMember::LocalProperty { property, .. }
-        | ExpressionMember::GlobalProperty { property, .. } => match &property.p_type {
-            QMLPropertyType::BuiltIn(_) => None,
-            QMLPropertyType::Custom(type_name) => {
-                resolve_member_on_type(type_name, member_name, doc_state, registry)
-            }
-        },
-        ExpressionMember::LocalSignal { .. } | ExpressionMember::GlobalSignal { .. } => None,
-        ExpressionMember::LocalMethod { method, .. }
-        | ExpressionMember::GlobalMethod { method, .. } => match &method.return_type {
-            Some(QMLPropertyType::Custom(type_name)) => {
-                resolve_member_on_type(type_name, member_name, doc_state, registry)
-            }
-            _ => None,
-        },
-        ExpressionMember::Component(component) => {
-            resolve_member_on_type(component.name(), member_name, doc_state, registry)
-        }
-        ExpressionMember::IdReference(instance) => {
-            if let Some(property) = instance.properties.iter().find(|p| p.name == member_name) {
-                return Some(ExpressionMember::LocalProperty { property, instance });
-            }
-            if let Some(method) = instance.methods.iter().find(|m| m.name == member_name) {
-                return Some(ExpressionMember::LocalMethod { method, instance });
-            }
-            if let Some(signal) = instance.signals.iter().find(|s| s.name == member_name) {
-                return Some(ExpressionMember::LocalSignal { signal, instance });
-            }
+    let base = resolve_expression(object_node, doc_state, registry)?;
 
-            resolve_member_on_type(&instance.type_name, member_name, doc_state, registry)
+    if let ExpressionMember::IdReference(instance) = base {
+        if let Some(property) = instance.properties.iter().find(|p| p.name == member_name) {
+            return Some(ExpressionMember::LocalProperty { property, instance });
+        }
+        if let Some(method) = instance.methods.iter().find(|m| m.name == member_name) {
+            return Some(ExpressionMember::LocalMethod { method, instance });
+        }
+        if let Some(signal) = instance.signals.iter().find(|s| s.name == member_name) {
+            return Some(ExpressionMember::LocalSignal { signal, instance });
         }
     }
+
+    let target_type = resolve_member_target_type(&base, doc_state, registry)?;
+    resolve_member_on_type(target_type, member_name, doc_state, registry)
 }
 
 pub fn resolve_member_properties<'a>(
@@ -553,42 +592,26 @@ pub fn resolve_member_properties<'a>(
         return Vec::new();
     };
 
-    match base {
-        ExpressionMember::IdReference(instance) => {
-            let mut props = Vec::new();
-            let mut seen = HashSet::new();
+    if let ExpressionMember::IdReference(instance) = base {
+        let mut props = Vec::new();
+        let mut seen = HashSet::new();
 
-            for prop in &instance.properties {
-                if seen.insert(prop.name.as_str()) {
-                    props.push((prop, instance.type_name.as_str()));
-                }
+        for prop in &instance.properties {
+            if seen.insert(prop.name.as_str()) {
+                props.push((prop, instance.type_name.as_str()));
             }
-            for (prop, owner) in collect_type_properties(&instance.type_name, doc_state, registry) {
-                if seen.insert(prop.name.as_str()) {
-                    props.push((prop, owner));
-                }
-            }
-            props
         }
-        ExpressionMember::LocalProperty { property, .. }
-        | ExpressionMember::GlobalProperty { property, .. } => match &property.p_type {
-            QMLPropertyType::Custom(type_name) => {
-                collect_type_properties(type_name, doc_state, registry)
+        for (prop, owner) in collect_type_properties(&instance.type_name, doc_state, registry) {
+            if seen.insert(prop.name.as_str()) {
+                props.push((prop, owner));
             }
-            QMLPropertyType::BuiltIn(_) => Vec::new(),
-        },
-        ExpressionMember::LocalMethod { method, .. }
-        | ExpressionMember::GlobalMethod { method, .. } => match &method.return_type {
-            Some(QMLPropertyType::Custom(type_name)) => {
-                collect_type_properties(type_name, doc_state, registry)
-            }
-            _ => Vec::new(),
-        },
-        ExpressionMember::Component(comp) => {
-            collect_type_properties(comp.name(), doc_state, registry)
         }
-        ExpressionMember::LocalSignal { .. } | ExpressionMember::GlobalSignal { .. } => Vec::new(),
+        return props;
     }
+
+    resolve_member_target_type(&base, doc_state, registry).map_or_else(Vec::new, |t| {
+        collect_type_properties(t, doc_state, registry)
+    })
 }
 
 pub fn resolve_member_signals<'a>(
@@ -600,40 +623,25 @@ pub fn resolve_member_signals<'a>(
         return Vec::new();
     };
 
-    match base {
-        ExpressionMember::IdReference(instance) => {
-            let mut signals = Vec::new();
-            let mut seen = HashSet::new();
+    if let ExpressionMember::IdReference(instance) = base {
+        let mut signals = Vec::new();
+        let mut seen = HashSet::new();
 
-            for sig in &instance.signals {
-                if seen.insert(sig.name.as_str()) {
-                    signals.push((sig, instance.type_name.as_str()));
-                }
+        for prop in &instance.signals {
+            if seen.insert(prop.name.as_str()) {
+                signals.push((prop, instance.type_name.as_str()));
             }
-            for (sig, owner) in collect_type_signals(&instance.type_name, doc_state, registry) {
-                if seen.insert(sig.name.as_str()) {
-                    signals.push((sig, owner));
-                }
-            }
-            signals
         }
-        ExpressionMember::LocalProperty { property, .. }
-        | ExpressionMember::GlobalProperty { property, .. } => match &property.p_type {
-            QMLPropertyType::Custom(type_name) => {
-                collect_type_signals(type_name, doc_state, registry)
+        for (sig, owner) in collect_type_signals(&instance.type_name, doc_state, registry) {
+            if seen.insert(sig.name.as_str()) {
+                signals.push((sig, owner));
             }
-            QMLPropertyType::BuiltIn(_) => Vec::new(),
-        },
-        ExpressionMember::LocalMethod { method, .. }
-        | ExpressionMember::GlobalMethod { method, .. } => match &method.return_type {
-            Some(QMLPropertyType::Custom(type_name)) => {
-                collect_type_signals(type_name, doc_state, registry)
-            }
-            _ => Vec::new(),
-        },
-        ExpressionMember::Component(comp) => collect_type_signals(comp.name(), doc_state, registry),
-        ExpressionMember::LocalSignal { .. } | ExpressionMember::GlobalSignal { .. } => Vec::new(),
+        }
+        return signals;
     }
+
+    resolve_member_target_type(&base, doc_state, registry)
+        .map_or_else(Vec::new, |t| collect_type_signals(t, doc_state, registry))
 }
 
 pub fn resolve_member_methods<'a>(
@@ -645,40 +653,25 @@ pub fn resolve_member_methods<'a>(
         return Vec::new();
     };
 
-    match base {
-        ExpressionMember::IdReference(instance) => {
-            let mut methods = Vec::new();
-            let mut seen = HashSet::new();
+    if let ExpressionMember::IdReference(instance) = base {
+        let mut methods = Vec::new();
+        let mut seen = HashSet::new();
 
-            for method in &instance.methods {
-                if seen.insert(method.name.as_str()) {
-                    methods.push((method, instance.type_name.as_str()));
-                }
+        for prop in &instance.methods {
+            if seen.insert(prop.name.as_str()) {
+                methods.push((prop, instance.type_name.as_str()));
             }
-            for (method, owner) in collect_type_methods(&instance.type_name, doc_state, registry) {
-                if seen.insert(method.name.as_str()) {
-                    methods.push((method, owner));
-                }
-            }
-            methods
         }
-        ExpressionMember::LocalProperty { property, .. }
-        | ExpressionMember::GlobalProperty { property, .. } => match &property.p_type {
-            QMLPropertyType::Custom(type_name) => {
-                collect_type_methods(type_name, doc_state, registry)
+        for (method, owner) in collect_type_methods(&instance.type_name, doc_state, registry) {
+            if seen.insert(method.name.as_str()) {
+                methods.push((method, owner));
             }
-            QMLPropertyType::BuiltIn(_) => Vec::new(),
-        },
-        ExpressionMember::LocalMethod { method, .. }
-        | ExpressionMember::GlobalMethod { method, .. } => match &method.return_type {
-            Some(QMLPropertyType::Custom(type_name)) => {
-                collect_type_methods(type_name, doc_state, registry)
-            }
-            _ => Vec::new(),
-        },
-        ExpressionMember::Component(comp) => collect_type_methods(comp.name(), doc_state, registry),
-        ExpressionMember::LocalSignal { .. } | ExpressionMember::GlobalSignal { .. } => Vec::new(),
+        }
+        return methods;
     }
+
+    resolve_member_target_type(&base, doc_state, registry)
+        .map_or_else(Vec::new, |t| collect_type_methods(t, doc_state, registry))
 }
 
 /// Walks the prototype chain of a `type_name` and collects all properties.
@@ -695,7 +688,7 @@ pub fn collect_type_properties<'a>(
         let Some(comp) = resolve_component(&proto_name, doc_state, registry) else {
             break;
         };
-        let owner_name = comp.name();
+        let owner_name = comp.name.as_str();
 
         comp.properties.iter().for_each(|prop| {
             if seen.insert(prop.name.as_str()) {
@@ -722,7 +715,7 @@ pub fn collect_type_signals<'a>(
         let Some(comp) = resolve_component(&proto_name, doc_state, registry) else {
             break;
         };
-        let owner_name = comp.name();
+        let owner_name = comp.name.as_str();
 
         comp.signals.iter().for_each(|sig| {
             if seen.insert(sig.name.as_str()) {
@@ -749,7 +742,7 @@ pub fn collect_type_methods<'a>(
         let Some(comp) = resolve_component(&proto_name, doc_state, registry) else {
             break;
         };
-        let owner_name = comp.name();
+        let owner_name = comp.name.as_str();
 
         comp.methods.iter().for_each(|method| {
             if seen.insert(method.name.as_str()) {
@@ -995,4 +988,35 @@ pub fn find_member_references_in_doc<'a>(
     }
 
     matches
+}
+
+fn walk_type_hierarchy<'a, F>(
+    type_name: &str,
+    doc_state: &'a DocState,
+    registry: &'a ComponentRegistry,
+    mut visit: F,
+) where
+    F: FnMut(&'a QMLType) -> bool,
+{
+    let mut visited = HashSet::new();
+    let mut stack = vec![type_name];
+
+    while let Some(name) = stack.pop() {
+        let Some(comp) = resolve_component(name, doc_state, registry) else {
+            continue;
+        };
+        if !visited.insert(comp.name.as_str()) {
+            continue;
+        }
+        if visit(comp) {
+            return;
+        }
+
+        if let Some(proto) = comp.prototype.as_deref() {
+            stack.push(proto);
+        }
+        if let Some(ext) = comp.extension.as_deref() {
+            stack.push(ext);
+        }
+    }
 }
