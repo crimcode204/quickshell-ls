@@ -7,14 +7,18 @@ use crate::{
 };
 
 pub struct LocalInstance {
-    pub(crate) byte_range: Range<usize>,
     pub(crate) type_name: String,
     pub(crate) registered_name: Option<String>,
+
+    pub(crate) is_grouped_property: bool,
+
     pub(crate) id: Option<String>,
     pub(crate) properties: Vec<QMLProperty>,
     pub(crate) signals: Vec<QMLSignal>,
     pub(crate) methods: Vec<QMLMethod>,
     pub(crate) children: Vec<LocalInstance>,
+
+    pub(crate) byte_range: Range<usize>,
 }
 
 impl LocalInstance {
@@ -73,6 +77,9 @@ impl LocalInstance {
         } else {
             None
         };
+
+        let is_grouped_property =
+            !is_inline && !is_root && type_name.chars().next().is_some_and(|c| c.is_lowercase());
 
         let target_node = if is_inline {
             node.child_by_field_name("component").unwrap_or(node)
@@ -139,6 +146,7 @@ impl LocalInstance {
             byte_range,
             type_name,
             registered_name,
+            is_grouped_property,
             id,
             properties,
             signals,

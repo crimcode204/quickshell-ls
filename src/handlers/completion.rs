@@ -11,8 +11,8 @@ use crate::{
         resolver::{
             changed_handler_from_property, collect_all_ids, collect_instance_properties_at,
             collect_instance_signals_at, collect_scope_methods, collect_scope_properties,
-            collect_scope_signals, handler_name_from_signal, resolve_member_methods,
-            resolve_member_properties, resolve_member_signals,
+            collect_scope_signals, handler_name_from_signal, innermost_instance_at,
+            resolve_member_methods, resolve_member_properties, resolve_member_signals,
         },
     },
     qml::{QMLMethod, QMLProperty, QMLPropertyModifier, QMLSignal},
@@ -67,6 +67,9 @@ pub fn completion(
             items
         }
         CompletionContext::ComponentBody(offset) => {
+            let is_grouped =
+                innermost_instance_at(offset, doc_state).is_some_and(|i| i.is_grouped_property);
+
             let instance_props = collect_instance_properties_at(offset, doc_state, registry);
 
             let prop_items = instance_props
@@ -81,7 +84,10 @@ pub fn completion(
                 .iter()
                 .map(|(prop, comp)| format_property_changed_item(prop, comp));
 
-            let comp_items = collect_component_items(doc_state, registry);
+            let comp_items = (!is_grouped)
+                .then(|| collect_component_items(doc_state, registry))
+                .into_iter()
+                .flatten();
 
             prop_items
                 .chain(signal_handler_items)

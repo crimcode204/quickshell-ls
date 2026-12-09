@@ -4,7 +4,8 @@ use tree_sitter::Node;
 use crate::{
     doc_state::DocState,
     handlers::resolver::{
-        innermost_instance_at, resolve_component, resolve_expression, resolve_property_on_type,
+        effective_instance_at, resolve_component, resolve_expression, resolve_instance_path,
+        resolve_property_on_type,
     },
     qml::node_to_lsp_range,
     registry::ComponentRegistry,
@@ -140,7 +141,24 @@ fn check_object_type(
     }
 
     let type_name = doc_state.node_text(&type_node);
-    if !type_name.chars().next().is_some_and(|c| c.is_uppercase()) {
+    if type_name.chars().next().is_some_and(|c| c.is_lowercase()) {
+        let path = resolve_instance_path(type_node.start_byte(), doc_state, registry);
+        if path.len() >= 2 {
+            let (_, parent_type) = &path[path.len() - 2];
+            let (_, grouped_type) = &path[path.len() - 1];
+            if let Some(owner_name) = parent_type
+                && resolve_component(owner_name, doc_state, registry).is_some()
+                && grouped_type.is_none()
+            {
+                out.push(QMLDiagnostic::new(
+                    type_node,
+                    DiagnosticKind::UnknownProperty {
+                        prop_name: type_name,
+                        owner_name: registry.display_type_name(owner_name).to_string(),
+                    },
+                ));
+            }
+        }
         return;
     }
 
@@ -169,24 +187,27 @@ fn check_binding(
                 return;
             }
 
-            let Some(instance) = innermost_instance_at(name_node.start_byte(), doc_state) else {
+            let Some((instance, Some(effective_type))) =
+                effective_instance_at(name_node.start_byte(), doc_state, registry)
+            else {
                 return;
             };
 
-            if resolve_component(&instance.type_name, doc_state, registry).is_none() {
+            if resolve_component(&effective_type, doc_state, registry).is_none() {
                 return;
             }
 
-            let exists_locally = instance.properties.iter().any(|p| p.name == prop_name);
+            let exists_locally = !instance.is_grouped_property
+                && instance.properties.iter().any(|p| p.name == prop_name);
             if !exists_locally
-                && resolve_property_on_type(&instance.type_name, &prop_name, doc_state, registry)
+                && resolve_property_on_type(&effective_type, &prop_name, doc_state, registry)
                     .is_none()
             {
                 out.push(QMLDiagnostic::new(
                     name_node,
                     DiagnosticKind::UnknownProperty {
                         prop_name,
-                        owner_name: instance.type_name.clone(),
+                        owner_name: registry.display_type_name(&effective_type).to_string(),
                     },
                 ));
             }

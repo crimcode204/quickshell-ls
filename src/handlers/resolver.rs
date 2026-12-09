@@ -199,7 +199,7 @@ pub fn resolve_property_in_scope<'a>(
     let mut path = Vec::new();
     instance_path(&doc_state.instances, byte_offset, &mut path);
 
-    for instance in path.into_iter().rev() {
+    for instance in path.into_iter().rev().filter(|i| !i.is_grouped_property) {
         if let Some(prop) = instance.properties.iter().find(|p| p.name == prop_name) {
             return Some(ExpressionMember::LocalProperty {
                 property: prop,
@@ -224,11 +224,11 @@ pub fn resolve_signal_on_type<'a>(
     registry: &'a ComponentRegistry,
 ) -> Option<ExpressionMember<'a>> {
     let mut found = None;
-    walk_type_hierarchy(type_name, doc_state, registry, |comp| {
+    walk_type_hierarchy(type_name, doc_state, registry, |comp, owner| {
         if let Some(signal) = comp.signals.iter().find(|s| s.name == signal_name) {
             found = Some(ExpressionMember::GlobalSignal {
                 signal,
-                component: comp,
+                component: owner,
             });
             return true;
         }
@@ -244,11 +244,11 @@ pub fn resolve_method_on_type<'a>(
     registry: &'a ComponentRegistry,
 ) -> Option<ExpressionMember<'a>> {
     let mut found = None;
-    walk_type_hierarchy(type_name, doc_state, registry, |comp| {
+    walk_type_hierarchy(type_name, doc_state, registry, |comp, owner| {
         if let Some(method) = comp.methods.iter().find(|m| m.name == method_name) {
             found = Some(ExpressionMember::GlobalMethod {
                 method,
-                component: comp,
+                component: owner,
             });
             return true;
         }
@@ -265,24 +265,30 @@ pub fn resolve_signal_handler_at<'a>(
     registry: &'a ComponentRegistry,
 ) -> Option<ExpressionMember<'a>> {
     let sig_name = signal_name_from_handler(handler_name)?;
-    let instance = innermost_instance_at(byte_offset, doc_state)?;
+    let (instance, effective_type) = effective_instance_at(byte_offset, doc_state, registry)?;
 
-    if let Some(signal) = instance.signals.iter().find(|s| s.name == sig_name) {
+    if !instance.is_grouped_property
+        && let Some(signal) = instance.signals.iter().find(|s| s.name == sig_name)
+    {
         return Some(ExpressionMember::LocalSignal { signal, instance });
     }
-    if let Some(global_sig) =
-        resolve_signal_on_type(&instance.type_name, &sig_name, doc_state, registry)
+
+    if let Some(type_name) = effective_type.as_deref()
+        && let Some(global_sig) = resolve_signal_on_type(type_name, &sig_name, doc_state, registry)
     {
         return Some(global_sig);
     }
 
     // For qml auto-generated signals on every property
     if let Some(prop_name) = sig_name.strip_suffix("Changed") {
-        if let Some(property) = instance.properties.iter().find(|p| p.name == prop_name) {
+        if !instance.is_grouped_property
+            && let Some(property) = instance.properties.iter().find(|p| p.name == prop_name)
+        {
             return Some(ExpressionMember::LocalProperty { property, instance });
         }
-        if let Some(global_prop) =
-            resolve_property_on_type(&instance.type_name, prop_name, doc_state, registry)
+        if let Some(type_name) = effective_type.as_deref()
+            && let Some(global_prop) =
+                resolve_property_on_type(type_name, prop_name, doc_state, registry)
         {
             return Some(global_prop);
         }
@@ -300,7 +306,7 @@ pub fn resolve_signal_or_method_in_scope<'a>(
     let mut path = Vec::new();
     instance_path(&doc_state.instances, byte_offset, &mut path);
 
-    for instance in path.into_iter().rev() {
+    for instance in path.into_iter().rev().filter(|i| !i.is_grouped_property) {
         if let Some(method) = instance.methods.iter().find(|m| m.name == name) {
             return Some(ExpressionMember::LocalMethod { method, instance });
         }
@@ -362,11 +368,11 @@ pub fn resolve_property_on_type<'a>(
     registry: &'a ComponentRegistry,
 ) -> Option<ExpressionMember<'a>> {
     let mut found = None;
-    walk_type_hierarchy(type_name, doc_state, registry, |comp| {
+    walk_type_hierarchy(type_name, doc_state, registry, |comp, owner| {
         if let Some(property) = comp.properties.iter().find(|p| p.name == prop_name) {
             found = Some(ExpressionMember::GlobalProperty {
                 property,
-                component: comp,
+                component: owner,
             });
             return true;
         }
@@ -384,11 +390,15 @@ pub fn resolve_identifier<'a>(
     if name == "parent" {
         let mut path = Vec::new();
         instance_path(&doc_state.instances, byte_offset, &mut path);
+        let real_instances: Vec<_> = path
+            .into_iter()
+            .filter(|i| !i.is_grouped_property)
+            .collect();
 
-        if path.len() >= 2 {
-            let parent_instance = path[path.len() - 2];
-
-            return Some(ExpressionMember::IdReference(parent_instance));
+        if real_instances.len() >= 2 {
+            return Some(ExpressionMember::IdReference(
+                real_instances[real_instances.len() - 2],
+            ));
         }
     }
 
@@ -419,6 +429,27 @@ pub fn resolve_expression<'a>(
             let name = doc_state.node_text(&node);
 
             if let Some(parent) = node.parent() {
+                if parent.kind() == ts_kinds::UI_OBJECT_DEFINITION
+                    && let Some(type_node) = parent.child_by_field_name("type_name")
+                    && type_node.id() == node.id()
+                    && name.chars().next().is_some_and(|c| c.is_lowercase())
+                {
+                    let path = resolve_instance_path(node.start_byte(), doc_state, registry);
+                    if path.len() >= 2
+                        && let (parent_inst, Some(parent_type)) = &path[path.len() - 2]
+                    {
+                        if let Some(property) =
+                            parent_inst.properties.iter().find(|p| p.name == name)
+                        {
+                            return Some(ExpressionMember::LocalProperty {
+                                property,
+                                instance: parent_inst,
+                            });
+                        }
+                        return resolve_property_on_type(parent_type, &name, doc_state, registry);
+                    }
+                }
+
                 if parent.kind() == ts_kinds::UI_INLINE_COMPONENT
                     && let Some(name_node) = parent.child_by_field_name("name")
                     && name_node.id() == node.id()
@@ -463,7 +494,7 @@ pub fn resolve_expression<'a>(
                                 registry,
                             )
                             .or_else(|| {
-                                resolve_property_in_scope(
+                                resolve_binding_property_at(
                                     node.start_byte(),
                                     &name,
                                     doc_state,
@@ -520,6 +551,98 @@ fn resolve_component_in_context<'a>(
     }
 
     resolve_component(name, doc_state, registry)
+}
+
+fn resolve_grouped_property_type(
+    parent: &LocalInstance,
+    parent_type: &str,
+    prop_name: &str,
+    doc_state: &DocState,
+    registry: &ComponentRegistry,
+) -> Option<String> {
+    if let Some(prop) = parent.properties.iter().find(|p| p.name == prop_name) {
+        let resolved = resolve_component_in_context(
+            &prop.type_name,
+            parent.registered_name.as_deref(),
+            doc_state,
+            registry,
+        );
+        return Some(resolved.map_or_else(|| prop.type_name.clone(), |c| c.name.clone()));
+    }
+
+    match resolve_property_on_type(parent_type, prop_name, doc_state, registry)? {
+        ExpressionMember::GlobalProperty {
+            property,
+            component,
+        } => {
+            let resolved = resolve_component_in_context(
+                &property.type_name,
+                Some(&component.name),
+                doc_state,
+                registry,
+            );
+            Some(resolved.map_or_else(|| property.type_name.clone(), |c| c.name.clone()))
+        }
+        _ => None,
+    }
+}
+
+/// Walks the enclosing instance chain at `byte_offset`, resolving the effective type name
+/// of each instance (for grouped property blocks, the type of the parent's property).
+pub fn resolve_instance_path<'a>(
+    byte_offset: usize,
+    doc_state: &'a DocState,
+    registry: &'a ComponentRegistry,
+) -> Vec<(&'a LocalInstance, Option<String>)> {
+    let mut path = Vec::new();
+    instance_path(&doc_state.instances, byte_offset, &mut path);
+
+    let mut resolved: Vec<(&'a LocalInstance, Option<String>)> = Vec::with_capacity(path.len());
+
+    for instance in path {
+        let effective_type = if instance.is_grouped_property {
+            resolved.last().and_then(|(parent, parent_type)| {
+                resolve_grouped_property_type(
+                    parent,
+                    parent_type.as_deref()?,
+                    &instance.type_name,
+                    doc_state,
+                    registry,
+                )
+            })
+        } else {
+            Some(instance.type_name.clone())
+        };
+
+        resolved.push((instance, effective_type));
+    }
+
+    resolved
+}
+
+pub fn effective_instance_at<'a>(
+    byte_offset: usize,
+    doc_state: &'a DocState,
+    registry: &'a ComponentRegistry,
+) -> Option<(&'a LocalInstance, Option<String>)> {
+    resolve_instance_path(byte_offset, doc_state, registry).pop()
+}
+
+pub fn resolve_binding_property_at<'a>(
+    byte_offset: usize,
+    prop_name: &str,
+    doc_state: &'a DocState,
+    registry: &'a ComponentRegistry,
+) -> Option<ExpressionMember<'a>> {
+    let (instance, effective_type) = effective_instance_at(byte_offset, doc_state, registry)?;
+
+    if !instance.is_grouped_property
+        && let Some(property) = instance.properties.iter().find(|p| p.name == prop_name)
+    {
+        return Some(ExpressionMember::LocalProperty { property, instance });
+    }
+
+    resolve_property_on_type(effective_type.as_deref()?, prop_name, doc_state, registry)
 }
 
 fn resolve_member_target_type<'a>(
@@ -682,22 +805,16 @@ pub fn collect_type_properties<'a>(
 ) -> Vec<(&'a QMLProperty, &'a str)> {
     let mut properties = Vec::new();
     let mut seen = HashSet::new();
-    let mut current_proto = Some(type_name);
 
-    while let Some(proto_name) = current_proto {
-        let Some(comp) = resolve_component(&proto_name, doc_state, registry) else {
-            break;
-        };
-        let owner_name = comp.name.as_str();
-
-        comp.properties.iter().for_each(|prop| {
+    walk_type_hierarchy(type_name, doc_state, registry, |comp, owner| {
+        let owner_name = owner.name.as_str();
+        for prop in &comp.properties {
             if seen.insert(prop.name.as_str()) {
                 properties.push((prop, owner_name));
             }
-        });
-
-        current_proto = comp.prototype.as_deref();
-    }
+        }
+        false
+    });
 
     properties
 }
@@ -709,22 +826,16 @@ pub fn collect_type_signals<'a>(
 ) -> Vec<(&'a QMLSignal, &'a str)> {
     let mut signals = Vec::new();
     let mut seen = HashSet::new();
-    let mut current_proto = Some(type_name);
 
-    while let Some(proto_name) = current_proto {
-        let Some(comp) = resolve_component(&proto_name, doc_state, registry) else {
-            break;
-        };
-        let owner_name = comp.name.as_str();
-
-        comp.signals.iter().for_each(|sig| {
+    walk_type_hierarchy(type_name, doc_state, registry, |comp, owner| {
+        let owner_name = owner.name.as_str();
+        for sig in &comp.signals {
             if seen.insert(sig.name.as_str()) {
                 signals.push((sig, owner_name));
             }
-        });
-
-        current_proto = comp.prototype.as_deref();
-    }
+        }
+        false
+    });
 
     signals
 }
@@ -736,22 +847,16 @@ pub fn collect_type_methods<'a>(
 ) -> Vec<(&'a QMLMethod, &'a str)> {
     let mut methods = Vec::new();
     let mut seen = HashSet::new();
-    let mut current_proto = Some(type_name);
 
-    while let Some(proto_name) = current_proto {
-        let Some(comp) = resolve_component(&proto_name, doc_state, registry) else {
-            break;
-        };
-        let owner_name = comp.name.as_str();
-
-        comp.methods.iter().for_each(|method| {
+    walk_type_hierarchy(type_name, doc_state, registry, |comp, owner| {
+        let owner_name = owner.name.as_str();
+        for method in &comp.methods {
             if seen.insert(method.name.as_str()) {
                 methods.push((method, owner_name));
             }
-        });
-
-        current_proto = comp.prototype.as_deref();
-    }
+        }
+        false
+    });
 
     methods
 }
@@ -762,29 +867,29 @@ pub fn collect_instance_properties_at<'a>(
     doc_state: &'a DocState,
     registry: &'a ComponentRegistry,
 ) -> Vec<(&'a QMLProperty, &'a str)> {
-    let mut path = Vec::new();
-    instance_path(&doc_state.instances, byte_offset, &mut path);
-
-    let Some(&instance) = path.last() else {
+    let Some((instance, effective_type)) = effective_instance_at(byte_offset, doc_state, registry)
+    else {
         return Vec::new();
     };
 
     let mut properties = Vec::new();
     let mut seen = HashSet::new();
-    let component_name = instance.type_name.as_str();
 
-    instance.properties.iter().for_each(|prop| {
-        if seen.insert(prop.name.as_str()) {
-            properties.push((prop, component_name));
+    if !instance.is_grouped_property {
+        for prop in &instance.properties {
+            if seen.insert(prop.name.as_str()) {
+                properties.push((prop, instance.type_name.as_str()));
+            }
         }
-    });
-    collect_type_properties(&instance.type_name, doc_state, registry)
-        .iter()
-        .for_each(|(prop, comp)| {
+    }
+
+    if let Some(type_name) = effective_type.as_deref() {
+        for (prop, comp) in collect_type_properties(type_name, doc_state, registry) {
             if seen.insert(prop.name.as_str()) {
                 properties.push((prop, comp));
             }
-        });
+        }
+    }
 
     properties
 }
@@ -794,22 +899,27 @@ pub fn collect_instance_signals_at<'a>(
     doc_state: &'a DocState,
     registry: &'a ComponentRegistry,
 ) -> Vec<(&'a QMLSignal, &'a str)> {
-    let Some(instance) = innermost_instance_at(byte_offset, doc_state) else {
+    let Some((instance, effective_type)) = effective_instance_at(byte_offset, doc_state, registry)
+    else {
         return Vec::new();
     };
 
     let mut signals = Vec::new();
     let mut seen = HashSet::new();
 
-    for sig in &instance.signals {
-        if seen.insert(sig.name.as_str()) {
-            signals.push((sig, instance.type_name.as_str()));
+    if !instance.is_grouped_property {
+        for sig in &instance.signals {
+            if seen.insert(sig.name.as_str()) {
+                signals.push((sig, instance.type_name.as_str()));
+            }
         }
     }
 
-    for (sig, owner) in collect_type_signals(&instance.type_name, doc_state, registry) {
-        if seen.insert(sig.name.as_str()) {
-            signals.push((sig, owner));
+    if let Some(type_name) = effective_type.as_deref() {
+        for (sig, owner) in collect_type_signals(type_name, doc_state, registry) {
+            if seen.insert(sig.name.as_str()) {
+                signals.push((sig, owner));
+            }
         }
     }
 
@@ -827,7 +937,7 @@ pub fn collect_scope_signals<'a>(
     let mut signals = Vec::new();
     let mut seen = HashSet::new();
 
-    for instance in path.into_iter().rev() {
+    for instance in path.into_iter().rev().filter(|i| !i.is_grouped_property) {
         for sig in &instance.signals {
             if seen.insert(sig.name.as_str()) {
                 signals.push((sig, instance.type_name.as_str()));
@@ -854,7 +964,7 @@ pub fn collect_scope_methods<'a>(
     let mut methods = Vec::new();
     let mut seen = HashSet::new();
 
-    for instance in path.into_iter().rev() {
+    for instance in path.into_iter().rev().filter(|i| !i.is_grouped_property) {
         for method in &instance.methods {
             if seen.insert(method.name.as_str()) {
                 methods.push((method, instance.type_name.as_str()));
@@ -882,7 +992,7 @@ pub fn collect_scope_properties<'a>(
     let mut properties = Vec::new();
     let mut seen = HashSet::new();
 
-    path.into_iter().rev().for_each(|instance| {
+    for instance in path.into_iter().rev().filter(|i| !i.is_grouped_property) {
         let component_name = instance.type_name.as_str();
 
         instance.properties.iter().for_each(|prop| {
@@ -897,7 +1007,7 @@ pub fn collect_scope_properties<'a>(
                     properties.push((prop, comp));
                 }
             });
-    });
+    }
 
     properties
 }
@@ -996,27 +1106,28 @@ fn walk_type_hierarchy<'a, F>(
     registry: &'a ComponentRegistry,
     mut visit: F,
 ) where
-    F: FnMut(&'a QMLType) -> bool,
+    F: FnMut(&'a QMLType, &'a QMLType) -> bool,
 {
     let mut visited = HashSet::new();
-    let mut stack = vec![type_name];
+    let mut stack: Vec<(&str, Option<&'a QMLType>)> = vec![(type_name, None)];
 
-    while let Some(name) = stack.pop() {
+    while let Some((name, owner_override)) = stack.pop() {
         let Some(comp) = resolve_component(name, doc_state, registry) else {
             continue;
         };
         if !visited.insert(comp.name.as_str()) {
             continue;
         }
-        if visit(comp) {
+        let owner = owner_override.unwrap_or(comp);
+        if visit(comp, owner) {
             return;
         }
 
         if let Some(proto) = comp.prototype.as_deref() {
-            stack.push(proto);
+            stack.push((proto, None));
         }
         if let Some(ext) = comp.extension.as_deref() {
-            stack.push(ext);
+            stack.push((ext, Some(owner)));
         }
     }
 }
