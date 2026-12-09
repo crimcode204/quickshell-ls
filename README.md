@@ -22,12 +22,7 @@ cargo run --bin qt_docs_scraper
 - [x] Go to definition
 - [x] Document highlight
 - [x] Rename
-- [ ] Diagnostics
+- [x] Diagnostics
 - [ ] Semantic tokens
 - [ ] Formatting
 - [ ] Signature help
-
-## TODO
-
-- [ ] QML value types scraping (QFont)
-- [ ] Methods and signals scraping and resolution
