@@ -2,8 +2,8 @@ use tower_lsp::lsp_types::{DocumentHighlight, DocumentHighlightKind, Position};
 use tree_sitter::Node;
 
 use crate::{
-    doc_state::DocState, handlers::resolver::find_all_references_in_doc, qml::node_to_lsp_range,
-    registry::ComponentRegistry, ts_kinds,
+    doc_state::DocState, qml::node_to_lsp_range, registry::ComponentRegistry,
+    resolver::find_all_references_in_doc, ts_kinds,
 };
 
 pub fn document_highlight(

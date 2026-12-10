@@ -3,12 +3,12 @@ use tree_sitter::Node;
 
 use crate::{
     doc_state::DocState,
-    handlers::resolver::{
-        effective_instance_at, resolve_component, resolve_expression, resolve_instance_path,
-        resolve_property_on_type,
-    },
-    qml::node_to_lsp_range,
+    qml::{QMLProperty, node_to_lsp_range},
     registry::ComponentRegistry,
+    resolver::{
+        effective_instance_at, resolve_component, resolve_expression, resolve_instance_path,
+        resolve_on_type,
+    },
     ts_kinds,
 };
 
@@ -200,7 +200,7 @@ fn check_binding(
             let exists_locally = !instance.is_grouped_property
                 && instance.properties.iter().any(|p| p.name == prop_name);
             if !exists_locally
-                && resolve_property_on_type(&effective_type, &prop_name, doc_state, registry)
+                && resolve_on_type::<QMLProperty>(&effective_type, &prop_name, doc_state, registry)
                     .is_none()
             {
                 out.push(QMLDiagnostic::new(

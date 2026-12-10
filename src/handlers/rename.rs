@@ -6,12 +6,12 @@ use tree_sitter::Node;
 
 use crate::{
     doc_state::DocState,
-    handlers::resolver::{
+    qml::node_to_lsp_range,
+    registry::ComponentRegistry,
+    resolver::{
         ExpressionMember, changed_handler_from_property, find_all_references_in_doc,
         find_member_references_in_doc, resolve_expression, signal_name_from_handler,
     },
-    qml::node_to_lsp_range,
-    registry::ComponentRegistry,
     ts_kinds,
 };
 

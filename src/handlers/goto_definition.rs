@@ -2,8 +2,8 @@ use tower_lsp::lsp_types::{GotoDefinitionResponse, Location, Position, Url};
 
 use crate::{
     doc_state::DocState,
-    handlers::resolver::{ExpressionMember, resolve_expression},
     registry::ComponentRegistry,
+    resolver::{ExpressionMember, resolve_expression},
 };
 
 pub fn goto_definition(

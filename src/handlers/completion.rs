@@ -6,17 +6,14 @@ use tree_sitter::{Node, Point};
 
 use crate::{
     doc_state::DocState,
-    handlers::{
-        QT_DOCS,
-        resolver::{
-            changed_handler_from_property, collect_all_ids, collect_instance_properties_at,
-            collect_instance_signals_at, collect_scope_methods, collect_scope_properties,
-            collect_scope_signals, handler_name_from_signal, innermost_instance_at,
-            resolve_member_methods, resolve_member_properties, resolve_member_signals,
-        },
-    },
+    docs::QT_DOCS,
     qml::{QMLMethod, QMLProperty, QMLPropertyModifier, QMLSignal},
     registry::ComponentRegistry,
+    resolver::{
+        changed_handler_from_property, collect_all_ids, collect_instance_members_at,
+        collect_scope_members, handler_name_from_signal, innermost_instance_at,
+        resolve_member_list,
+    },
     ts_kinds,
 };
 
@@ -44,7 +41,7 @@ pub fn completion(
             is_lhs_binding,
         } => {
             let mut items: Vec<CompletionItem> =
-                resolve_member_properties(base_node, doc_state, registry)
+                resolve_member_list(base_node, doc_state, registry)
                     .into_iter()
                     .map(|(prop, owner)| {
                         format_property_item(&prop, &owner, is_lhs_binding, registry)
@@ -53,12 +50,12 @@ pub fn completion(
 
             if !is_lhs_binding {
                 items.extend(
-                    resolve_member_methods(base_node, doc_state, registry)
+                    resolve_member_list(base_node, doc_state, registry)
                         .into_iter()
                         .map(|(method, owner)| format_method_item(method, owner)),
                 );
                 items.extend(
-                    resolve_member_signals(base_node, doc_state, registry)
+                    resolve_member_list(base_node, doc_state, registry)
                         .into_iter()
                         .map(|(sig, owner)| format_signal_item(sig, owner)),
                 );
@@ -70,13 +67,13 @@ pub fn completion(
             let is_grouped =
                 innermost_instance_at(offset, doc_state).is_some_and(|i| i.is_grouped_property);
 
-            let instance_props = collect_instance_properties_at(offset, doc_state, registry);
+            let instance_props = collect_instance_members_at(offset, doc_state, registry);
 
             let prop_items = instance_props
                 .iter()
                 .map(|(prop, comp)| format_property_item(prop, comp, true, registry));
 
-            let signal_handler_items = collect_instance_signals_at(offset, doc_state, registry)
+            let signal_handler_items = collect_instance_members_at(offset, doc_state, registry)
                 .into_iter()
                 .map(|(sig, comp)| format_signal_handler_item(sig, comp));
 
@@ -111,24 +108,24 @@ pub fn completion(
                     ..Default::default()
                 }));
 
-            let prop_items = collect_scope_properties(offset, doc_state, registry)
+            let prop_items = collect_scope_members(offset, doc_state, registry)
                 .into_iter()
                 .map(|(prop, comp)| format_property_item(prop, comp, false, registry));
 
-            let method_items = collect_scope_methods(offset, doc_state, registry)
-                .into_iter()
-                .map(|(method, comp)| format_method_item(method, comp));
-
-            let signal_items = collect_scope_signals(offset, doc_state, registry)
+            let signal_items = collect_scope_members(offset, doc_state, registry)
                 .into_iter()
                 .map(|(sig, comp)| format_signal_item(sig, comp));
+
+            let method_items = collect_scope_members(offset, doc_state, registry)
+                .into_iter()
+                .map(|(method, comp)| format_method_item(method, comp));
 
             let comp_items = collect_component_items(doc_state, registry);
 
             id_items
                 .chain(prop_items)
-                .chain(method_items)
                 .chain(signal_items)
+                .chain(method_items)
                 .chain(comp_items)
                 .collect()
         }

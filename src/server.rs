@@ -42,7 +42,7 @@ impl QuickshellLanguageServer {
             && let Some(root_path) = self.root_path.get()
         {
             let text = doc_state.text.to_string();
-            let components = ComponentRegistry::extract_qml_file_components(
+            let components = crate::registry::extract_qml_file_components(
                 doc_state.tree.root_node(),
                 text.as_bytes(),
                 &file_path,
@@ -403,7 +403,7 @@ impl LanguageServer for QuickshellLanguageServer {
                 && let Some(root_path) = self.root_path.get()
                 && let Ok(content) = tokio::fs::read_to_string(&path).await
             {
-                let components = ComponentRegistry::parse_qml_file(&content, &path, root_path);
+                let components = crate::registry::parse_qml_file(&content, &path, root_path);
                 if let Ok(mut registry) = self.registry.write() {
                     components
                         .into_iter()
@@ -480,7 +480,7 @@ impl LanguageServer for QuickshellLanguageServer {
                 && let Some(root_path) = self.root_path.get()
                 && let Ok(content) = tokio::fs::read_to_string(&new_path).await
             {
-                let components = ComponentRegistry::parse_qml_file(&content, &new_path, root_path);
+                let components = crate::registry::parse_qml_file(&content, &new_path, root_path);
                 if let Ok(mut registry) = self.registry.write() {
                     components
                         .into_iter()

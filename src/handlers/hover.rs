@@ -2,12 +2,10 @@ use tower_lsp::lsp_types::{Hover, HoverContents, MarkupContent, MarkupKind};
 
 use crate::{
     doc_state::DocState,
-    handlers::{
-        QT_DOCS,
-        resolver::{ExpressionMember, resolve_expression},
-    },
+    docs::QT_DOCS,
     qml::{QMLMember, QMLType},
     registry::ComponentRegistry,
+    resolver::{ExpressionMember, resolve_expression},
 };
 
 pub fn hover(
